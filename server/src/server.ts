@@ -1,16 +1,27 @@
 import { HttpRequest, HttpResponse, TemplatedApp, us_socket_context_t, WebSocket } from "uWebSockets.js";
-import { HumanoidController } from "./controllers/humanoid-controller";
 import { MessageController } from "./controllers/message-controller";
-import { PlayerController } from "./controllers/player-controller";
-import { generateGuestUserData } from "./util/user";
-import { UserData } from "./util/user";
-import { EventEmitter } from "stream";
-import { LogsController } from "./controllers/logs-controller";
-import { ZombieController } from "./controllers/zombie-controller";
+import { Player, PlayerController } from "./controllers/player-controller";
+import { generateGuestUserData } from "./user/generate-user-data";
+import { UserData } from "./user/user-data";
+import EventEmitter from "events";
+import { MessageId } from "../../common/src/network/messages/message-id";
+import { setPlayerLocation } from "../../common/src/network/messages/client-to-server/set-player-location";
+import { HumanoidController } from "./controllers/humanoid/humanoid-controller";
+import { CollectableController } from "./controllers/collectable/collectable-controller";
+import { ClaimCollectable } from "../../common/src/network/messages/client-to-server/claim-collectable";
+import { EatAgent } from "../../common/src/network/messages/client-to-server/eat-agent";
+import { EatPlayer } from "../../common/src/network/messages/client-to-server/eat-player";
+import { AgentController } from "./controllers/agents/agent-controller";
+import { AgentSpawnController } from "./controllers/agents/agent-spawn-controller";
 
 export declare interface Server 
 {
-    on(event: string, listener: Function): this;
+    on(event: MessageId.setPlayerLocation, listener: (sender: Player, message: setPlayerLocation) => void): this
+    on(event: MessageId.claimCollectable, listener: (sender: Player, message: ClaimCollectable) => void): this
+    on(event: MessageId.eatAgent, listener: (sender: Player, message: EatAgent) => void): this
+    on(event: MessageId.eatPlayer, listener: (sender: Player, message: EatPlayer) => void): this
+    on(event: MessageId, listener: Function): this
+
     on(event: "open", listener: (webSocket: WebSocket<UserData>) => void);
     on(event: "close", listener: (webSocket: WebSocket<UserData>) => void);
     on(event: "message", listener: (webSocket: WebSocket<UserData>, message: ArrayBuffer) => void);
@@ -18,11 +29,12 @@ export declare interface Server
 
 export class Server extends EventEmitter
 {
-    logs = new LogsController(this);
-    messages = new MessageController(this);
-    humanoids = new HumanoidController(this);
-    players = new PlayerController(this);
-    zombies = new ZombieController(this);
+    messageController = new MessageController(this);
+    playerController = new PlayerController(this);
+    humanoidController = new HumanoidController(this);
+    collectablesController = new CollectableController(this);
+    agentController = new AgentController();
+    agentSpawnController = new AgentSpawnController(this, this.agentController);
 
     constructor(public app: TemplatedApp, port: number)
     {
@@ -52,7 +64,7 @@ export class Server extends EventEmitter
         {
             if (!token)
             {
-                console.error(`Failed to listen to poart ${port}`);
+                console.error(`Failed to listen to port ${port}.`);
             }
             else 
             {
@@ -67,20 +79,26 @@ export class Server extends EventEmitter
         const secWebSocketExtensions = req.getHeader("sec-websocket-extensions");
         const secWebSocketProtocol = req.getHeader("sec-websocket-protocol");
         const secWebSocketKey = req.getHeader("sec-websocket-key");
-        const displayName = req.getQuery("display-name");
-
+        let displayName = req.getQuery("display-name") || "undefined";
         let upgradeAborted = false;
+        let userData: UserData;
 
-        res.onAborted(() => upgradeAborted = true);
+        res.onAborted(() => 
+        { 
+            upgradeAborted = true;
+        });
 
         try 
         {
-            const userData = generateGuestUserData(displayName || "undefined")
+            userData = generateGuestUserData(displayName)
             
-            if (upgradeAborted)
-                return;
-
-            res.cork(() => res.upgrade(userData, secWebSocketKey, secWebSocketProtocol, secWebSocketExtensions, ctx));
+            if (!upgradeAborted)
+            {
+                res.cork(() => 
+                {
+                    res.upgrade(userData, secWebSocketKey, secWebSocketProtocol, secWebSocketExtensions, ctx);
+                });
+            }
         }
         catch (error: any) 
         {

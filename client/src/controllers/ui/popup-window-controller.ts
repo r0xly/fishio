@@ -1,42 +1,68 @@
-const popupContainer = document.getElementById("popup-window-container") as HTMLDivElement;
-const popupWindow = document.getElementById("popup-window") as HTMLDivElement;
-const popupText = document.getElementById("popup-window-text") as HTMLParagraphElement;
-const popupButton = document.getElementById("popup-window-button") as HTMLButtonElement;
+import { PopupWindow } from "./popup-window";
 
+/** A flex container that holds the popup window element. When the popup is not visisble, the display is set to none. */
+const popupContainer = document.getElementById("popup-window-container") as HTMLDivElement;
+
+/** The popup window div. */
+const popupWindow = document.getElementById("popup-window") as HTMLDivElement;
+
+/** A paragraph element containing the text to be dispalyed on the popup window. */
+const popupText = document.getElementById("popup-text") as HTMLParagraphElement;
+
+/** A div containg all the buttons in the popup window. */
+const popupButtonsContainer = document.getElementById("popup-buttons-container") as HTMLDivElement;
+
+/**
+ * Controls the popup window elements in the DOM.
+ */
 export class PopupWindowController
 {
+    /** Whether a popup window is currently visible. */
+    private windowVisible = false;
+
     constructor()
     {
 
     }
 
     /**
-     * Shows a popup with a specificied text and an optional button.
-     * Warning: this popup will blur the entire screen and should only be used for displaying important information.
+     * Shows a popup window. Warning: this popup will blur the entire screen and should only be used for displaying important information.
      * 
-     * @param content           The string to be displayed on the pop-up
-     * @param buttonLabel       The text displayed on the button. If left undefined, no button will be shown.
-     * @param buttonCallback    The function that will be ran when the button is clicked. If left undefined, no button will be shown.
+     * @param window The popup window data.
      */
-    showPopup(content: string, buttonLabel?: string, buttonCallback?: () => void)
-    {  
-        popupContainer.style.display = "flex";
-        popupText.innerHTML = content;
+    showWindow(window: PopupWindow)
+    {
+        if (this.windowVisible === true)
+        {
+            this.clearWindow();
+        }
 
-        if (buttonCallback && buttonLabel)
+        popupContainer.style.display = "flex";
+        popupText.innerHTML = window.content;
+        
+        for (const buttonData of window.buttonDatas)
         {
-            popupButton.style.display = "block";
-            popupButton.innerHTML = buttonLabel;
-            popupButton.onclick = buttonCallback;
-        } 
-        else 
-        {
-            popupButton.style.display = "none";
+            const buttonElement = document.createElement("button");
+            buttonElement.innerHTML = buttonData.content;
+            buttonElement.onclick = buttonData.onclick;
+
+            popupButtonsContainer.appendChild(buttonElement);
         }
     }
 
-    hidePopup()
+    /**
+     * Hides the popup window and removes all of its buttons.
+     */
+    clearWindow()
     {
+        const buttons = popupButtonsContainer.querySelectorAll("button");
+
+        for (const button of buttons)
+        {
+            button.remove();
+        }
+
         popupContainer.style.display = "none";
+        this.windowVisible = false;
     }
 }

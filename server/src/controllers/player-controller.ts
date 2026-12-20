@@ -1,133 +1,129 @@
 import { Server } from "../server";
 import { WebSocket } from "uWebSockets.js";
-import { UserData } from "../util/user";
 import EventEmitter from "events";
-import { PlayerJoined, PlayerLeft, TakeDamage, WelcomeMessage } from "../../../common/src/messages/message-objects";
-import { ServerLogType } from "./logs-controller";
-import { Humanoid } from "../objects/humanoid";
-import { MessageType } from "../../../common/src/messages/message-type";
+import { UserData } from "../user/user-data";
+import { PlayerJoined } from "../../../common/src/network/messages/server-to-client/player-joined";
+import { FilterType } from "../../../common/src/types/filter-type";
+import { PlayerLeft } from "../../../common/src/network/messages/server-to-client/player-left";
+import { PlayersData } from "../../../common/src/network/messages/server-to-client/players-data";
+import { HumanoidData } from "./humanoid/humanoid-data";
+import { Position } from "../../../common/src/util/position";
+import { DEFAULT_POINTS } from "../../../common/src/const";
 
+const SHOW_DEBUG = true;
+//const SHOW_DEBUG = false;
+
+/** Represents a connected player and their associated data. */
 export interface Player
 {
-    humanoid: Humanoid,
     websocket: WebSocket<UserData>,
+    humanoidData?: HumanoidData,
     userData: UserData,
 }
 
-export declare interface PlayerController               // Defines PlayerController's event types for intellisense.
+export declare interface PlayerController               
 {
-    on(event: string, listener: Function): this;
     on(event: "PlayerJoined", listener: (player: Player) => void);
     on(event: "PlayerLeft", listener: (player: Player) => void);
+
+    on(event: string, listener: Function): this;
 }
 
+/**
+ * Manages connected players, handling join and leave events.
+ */
 export class PlayerController extends EventEmitter
 {
-    private players: Record<string, Player> = {};       // A map of user Ids to their associated Player objects
+    /** A map of user ids to ther assoitated player object */
+    private playersMap = new Map<string, Player>();
 
     constructor(private server: Server)
     {
         super();
 
-        server.on("open", websocket => 
+        server.on("open", (websocket) => 
         {
-            this.addPlayer(websocket);
-        });
+            /** 
+             * Player registration 
+             */
 
-        server.on("close", websocket =>
-        {
-            this.removePlayer(websocket);
-        });
-
-        server.messages.on(MessageType.AttackPlayer, (player, message) => 
-        {
-            const targetPlayer = this.players[message.playerId];
-
-            if (targetPlayer)
+            const userData = websocket.getUserData();
+            const player: Player =
             {
-                server.messages.sendMessage(targetPlayer, new TakeDamage(message.damage, message.knockbackForce, message.knockbackAngle));
+                websocket: websocket,
+                userData: userData,
+                humanoidData: 
+                {
+                    points: DEFAULT_POINTS,
+                    position: new Position(0,0),
+                    rotation: 0,
+                }
+            }
+
+
+            /** A message for notifying all other players this player has joined.  */
+            const playerJoinedMessage = new PlayerJoined(userData.userId, userData.displayName);
+
+            /** A message to give the new player information about all players who are currently in the server.  */
+            const playersDataMessage = new PlayersData();
+
+            for (const player of this.getPlayers())
+            {
+                const userData = player.websocket.getUserData();
+                playersDataMessage.addPlayerData(userData.userId, userData.displayName, player.humanoidData !== undefined);
+            }
+            
+            playersDataMessage.addPlayerData(player.userData.userId, player.userData.displayName, false, true);
+
+            if (SHOW_DEBUG) 
+            {
+                console.log(`New player added. User-id: ${userData.userId}; Display-name: ${userData.displayName}`);
+            } 
+
+            this.server.messageController.broadcastMessage(playerJoinedMessage, [player], FilterType.exlude);
+            this.server.messageController.sendMessage(player, playersDataMessage);
+            this.playersMap.set(userData.userId, player);
+            this.emit("PlayerJoined", player);
+            this.server.humanoidController.spawnHumanoid(player);
+        });
+
+        server.on("close", (websocket) => 
+        {
+            const userData = websocket.getUserData();
+            const player = this.playersMap.get(userData.userId);
+
+            if (player) 
+            {
+                const playerLeft = new PlayerLeft(userData.userId);
+
+                this.playersMap.delete(userData.userId);
+                this.emit("PlayerLeft", player);
+                this.server.messageController.broadcastMessage(playerLeft);
+
+                if (SHOW_DEBUG) 
+                {
+                    console.log(`Player left. User-id: ${userData.userId}; Display-name: ${userData.displayName}`);
+                }
             }
         });
     }
 
-    private addPlayer(websocket: WebSocket<UserData>)
-    {
-        const userData = websocket.getUserData();
-        const zombies = [];         // A list of all the current zombies
-        const otherPlayers = [];    // A list of all other current players and their positions that will be sent to the client
-        const localPlayer =         // The player data being sent to the client
-        {
-            displayName: userData.displayName,
-            userId: userData.userId
-        }
-        const player: Player =      // The player object being stored on the server
-        {
-            humanoid: new Humanoid(),
-            websocket: websocket,
-            userData: userData,
-        }
 
-        this.getPlayers().forEach(player =>     // Generats a list of all other player's and their position
-        {
-            otherPlayers.push(
-            { 
-                displayName: player.userData.displayName, 
-                userId: player.userData.userId,
-                x: player.humanoid.x,
-                y: player.humanoid.y
-            });
-        });
-
-        for (const zombie of this.server.zombies.getZombies())     // Generates a list of all zombies
-        {
-            zombies.push(
-            {
-                zombieId: zombie.id,
-                x: zombie.humanoid.x,
-                y: zombie.humanoid.y
-            });
-        }
-        
-        this.server.logs.log(ServerLogType.DEBUG, `(Player Added)\n - Id:\t\t\t${userData.userId}\n - Display name:\t${userData.displayName}`);
-
-        this.server.messages.sendMessage(player, new WelcomeMessage(localPlayer, otherPlayers, zombies));
-        this.server.messages.broadcastMessage(new PlayerJoined(player.userData.userId, player.userData.displayName));
-
-        this.emit("PlayerJoined", player);
-        this.players[userData.userId] = player;
-    }
-
-    private removePlayer(websocket: WebSocket<UserData>)
-    {
-        const userData = websocket.getUserData();
-        const player = this.getPlayerFromUserId(userData.userId);
-
-        if (player)
-        {
-            delete this.players[userData.userId];
-            this.server.messages.broadcastMessage(new PlayerLeft(userData.userId));
-            this.emit("PlayerLeft", player);
-
-            this.server.logs.log(ServerLogType.DEBUG, `(Player Removed)\n - Id:\t\t\t${userData.userId}\n - Display name:\t${userData.displayName}`);
-        }
-        else
-        {
-            this.server.logs.log(ServerLogType.ERROR, `Failed to remove player. Could not find player with user id: >>${userData.userId}<<`);
-        }
-    }
-
+    /** Returns an array of all connected players. */
     getPlayers()
     {
-        return Object.values(this.players);
+        return [...this.playersMap.values()];
     }
 
+    /** Returns the player with the given user id, or undefined if not found. */
+    getPlayer(userId: string)
+    {
+        return this.playersMap.get(userId);
+    }
+
+    /** Returns the player associated with the given websocket, or undefined if not found. */
     getPlayerFromWebSocket(websocket: WebSocket<UserData>)
     {
-        return this.players[websocket.getUserData().userId];
-    }
-
-    getPlayerFromUserId(userId: string)
-    {
-        return this.players[userId];
+        return this.playersMap.get(websocket.getUserData().userId);
     }
 }

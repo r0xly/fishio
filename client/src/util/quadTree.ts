@@ -1,5 +1,8 @@
 import * as PIXI from 'pixi.js';
 
+/**
+ * An axis-aligned bounding box used for quad tree queries.
+ */
 export class BoundingBox {
     constructor(
         public x: number,
@@ -8,6 +11,13 @@ export class BoundingBox {
         public height: number
     ) {}
 
+    /**
+     * Checks whether this box overlaps the given box.
+     * 
+     * @param other The box to check against.
+     * 
+     * @returns True if the boxes overlap.
+     */
     intersects(other: BoundingBox): boolean {
         return !(
             this.x + this.width < other.x ||
@@ -18,6 +28,9 @@ export class BoundingBox {
     }
 }
 
+/**
+ * A spatial index that stores containers and efficiently queries which containers overlap a given area.
+ */
 export class QuadTree {
     private bounds: BoundingBox;
     private capacity: number;
@@ -33,6 +46,9 @@ export class QuadTree {
         this.capacity = capacity;
     }
 
+    /**
+     * Splits this tree node into four smaller nodes.
+     */
     subdivide() {
         const x = this.bounds.x;
         const y = this.bounds.y;
@@ -47,6 +63,13 @@ export class QuadTree {
         this.divided = true;
     }
 
+    /**
+     * Inserts a container into the tree.
+     * 
+     * @param container The container to insert.
+     * 
+     * @returns True if the container was inserted.
+     */
     insert(container: PIXI.Container) {
         const bounds = container.getLocalBounds();
 
@@ -78,6 +101,13 @@ export class QuadTree {
         return false;
     }
 
+    /**
+     * Queries the tree for all containers overlapping the given container's bounds.
+     * 
+     * @param container The container to query for.
+     * 
+     * @returns The containers that overlap the given container.
+     */
     queryContainer(container: PIXI.Container)
     {
         const bounds = container.getLocalBounds();
@@ -93,6 +123,14 @@ export class QuadTree {
            
     }
 
+    /**
+     * Queries the tree for all containers overlapping the given range.
+     * 
+     * @param range The area to query.
+     * @param found The array to append results to.
+     * 
+     * @returns The containers that overlap the range.
+     */
     query(range: BoundingBox, found: PIXI.Container[] = []): PIXI.Container[] {
         if (!this.bounds.intersects(range)) {
             return found;

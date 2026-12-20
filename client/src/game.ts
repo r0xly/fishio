@@ -1,14 +1,13 @@
-import { Application, Container, Graphics, Point, RenderLayer, Sprite, Ticker } from "pixi.js";
+import { Application, Container, Graphics, Point, RenderLayer, Sprite, Texture, Ticker, TilingSprite } from "pixi.js";
 import { InputController } from "./controllers/input-controller";
 import { PlayerController } from "./controllers/player-controller";
-import { ProjectileController } from "./controllers/projectile-controller";
 import { CameraController } from "./controllers/camera-controller";
 import { CollisionController } from "./controllers/collision-controller";
-import { NetworkController } from "./controllers/network-controller";
-import { ZombieController } from "./controllers/zombie-controller";
-import { WeaponController } from "./controllers/weapon-controller";
 import { PopupWindowController } from "./controllers/ui/popup-window-controller";
-
+import { randomInt } from "../../common/src/util/random";
+import { NetworkController } from "./controllers/network/network-controller";
+import { CollectableController } from "./controllers/collectable/collectable-controller";
+import { MAP_MAX_X, MAP_MAX_Y, MAP_MIN_X, MAP_MIN_Y } from "../../common/src/const";
 
 export class Game
 {
@@ -16,32 +15,31 @@ export class Game
     workspace = new Container();
     
     popupWindowController = new PopupWindowController();
-    networkController = new NetworkController(this, "ws://127.0.0.1:9001", "Player");
-    projectileController = new ProjectileController(this);
     collisionController = new CollisionController(this);
     playerController = new PlayerController(this);
     cameraController = new CameraController(this);
     inputController = new InputController(this);
-    zombieControler = new ZombieController(this);
-    weaponController = new WeaponController(this); 
+    networkController = new NetworkController(this);
+    collectableController = new CollectableController(this);
 
     constructor(public pixi: Application)
     {
-        const map = Sprite.from("map");
+        const map = new TilingSprite(
+        { 
+            texture: Texture.from("ocean-tile"), 
+            width: MAP_MAX_X - MAP_MIN_X,
+            height: MAP_MAX_Y - MAP_MIN_Y,
+        });
+
+
         map.zIndex = -1;
         
         this.workspace.sortableChildren = true;
         pixi.stage.addChild(this.workspace);
         this.workspace.addChild(map);
 
-        const collisionTestRectangle = new Graphics()
-            .rect(110, 200, 400, 200)
-            .fill("#000000")
-
-        
-        this.workspace.addChild(collisionTestRectangle);
-        this.collisionController.addContainer(collisionTestRectangle);
-        this.zombieControler.spawnZombie("test", 0, 0);
-        collisionTestRectangle.zIndex = -1
+        // Connect to the game server. The URL and display name are injected at build time
+        // from the WS_URL and DISPLAY_NAME environment variables (see webpack.config.js).
+        this.networkController.connect(process.env.WS_URL, process.env.DISPLAY_NAME);
     }
 }

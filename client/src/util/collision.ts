@@ -1,5 +1,13 @@
 import { Container, Graphics, Point } from "pixi.js";
 
+/**
+ * Checks whether two containers' bounds overlap.
+ * 
+ * @param object1 The first container.
+ * @param object2 The second container.
+ * 
+ * @returns True if the two containers collide.
+ */
 export function boxCollides(object1: Container, object2: Container)
 {
     const bounds1 = object1.getBounds();
@@ -13,6 +21,15 @@ export function boxCollides(object1: Container, object2: Container)
     );
 }
 
+/**
+ * Checks whether a point lies inside a container's bounds.
+ * 
+ * @param x The X position of the point.
+ * @param y The Y position of the point.
+ * @param object The container to check against.
+ * 
+ * @returns True if the point is inside the container.
+ */
 export function pointCollides(x: number, y: number, object: Container)
 {
 

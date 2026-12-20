@@ -1,11 +1,20 @@
 import { Game } from "../game";
 
+/**
+ * Handles all keyboard and pointer input for the local player.
+ */
 export class InputController
 {
+    /** A set of all keys that are currently pressed down. */
     private keysDown = new Set();
+
+    /** The current horizontal input axis. -1 for left, +1 for right, 0 for none. */
     private horizontalAxis = 0;
+
+    /** The current vertical input axis. -1 for up, +1 for down, 0 for none. */
     private verticalAxis = 0;
 
+    /** The current state of the pointer. */
     pointer = 
     { 
         x: 0, 
@@ -67,11 +76,29 @@ export class InputController
         });
     }
 
+    /**
+     * Checks whether a key is currently pressed down.
+     * 
+     * @param key The key to check.
+     * 
+     * @returns True if the key is pressed down.
+     */
+    isKeyDown(key: string)
+    {
+        return this.keysDown.has(key);
+    }
+
+    /**
+     * @returns The current horizontal input axis (-1 to 1).
+     */
     getHorizontalAxis()
     {
         return this.horizontalAxis;
     }
 
+    /**
+     * @returns The current vertical input axis (-1 to 1).
+     */
     getVerticalAxis()
     {
         return this.verticalAxis;

@@ -4,6 +4,11 @@ dist/
 # Node
 node_modules/
 
+# Environment
+.env
+.env.*
+!.env.example
+
 # IDE garbage
 .idea
 .DS_Store

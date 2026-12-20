@@ -1,8 +1,12 @@
 const webpack = require('webpack');
 const path = require('path');
+const dotenv = require('dotenv');
 const CopyPlugin = require('copy-webpack-plugin');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const TerserPlugin = require('terser-webpack-plugin');
+
+// Load environment variables from the repository root .env file.
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 module.exports = (env, argv) => {
     return ({
@@ -69,6 +73,12 @@ module.exports = (env, argv) => {
         },
 
         plugins: [
+            // Expose environment variables to the browser bundle at build time.
+            new webpack.DefinePlugin({
+                'process.env.WS_URL': JSON.stringify(process.env.WS_URL || 'ws://127.0.0.1:9001'),
+                'process.env.DISPLAY_NAME': JSON.stringify(process.env.DISPLAY_NAME || 'player'),
+            }),
+
             // Copy our static assets to the final build
             new CopyPlugin({
                 patterns: [{ from: 'static/' }],

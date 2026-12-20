@@ -1,25 +1,75 @@
-import { Assets, Container, Point, Sprite, Text } from "pixi.js";
-import { DEFAULT_HEALTH } from "../../../common/src/data/default-player-data";
-import { HumanoidState } from "../../../common/src/types/humanoid-state";
-import { Tool } from "./tools/tool";
-import { HumanoidData } from "../../../common/src/types/humanoid-data";
-import { Weapon } from "./tools/weapon";
+import { Assets, Circle, Container, Point, Sprite, Text } from "pixi.js";
+import { DEFAULT_POINTS } from "../../../common/src/const";
 
+/**
+ * The fish that a player controls. Renders a fish sprite, a name tag, and a points display.
+ */
 export class Humanoid extends Sprite
 {
-    private _health = DEFAULT_HEALTH;
-    private _state = HumanoidState.idle;
-    
-    equippedTool?: Tool;
+    /** The fish sprite of the humanoid. */
+    fish: Sprite;
 
-    velocity = new Point(0, 0);
+    /** The current points of the player. */
+    private points: number = DEFAULT_POINTS;
 
-    constructor(name?: string)
+    /** The text that displays the humanoid's current points. */
+    private pointsText: Text;
+
+    /**
+     * Updates the humanoid's points and resizes it based on the new value.
+     * 
+     * @param points The new points value.
+     */
+    setPoints(points: number)
     {
-        super(Assets.get("humanoid"));
+        this.points = points;
+        this.pointsText.text = points;
+        this.scale.set(Math.sqrt(this.points / 100))
+    }
 
+    /**
+     * @param name The display name shown above the humanoid.
+     */
+    constructor(name?: string )
+    {
+        super(Assets.get("circle"));
+
+
+        const fish = Sprite.from("alice-fish");
+        const fishWidthHeightRatio = fish.width / fish.height; 
+
+        fish.height = this.height;
+        fish.width = fish.height * fishWidthHeightRatio;
+        fish.anchor.set(0.5);
+
+
+        this.fish = fish;
+        this.addChild(this.fish);
         this.anchor.set(0.5);
 
+
+        
+        const points = new Text(
+        { 
+            text: this.points,
+            resolution: 2,
+            style: 
+            {
+                fontFamily: "impact",
+                fontSize: 25,
+                fill: '#ff6dd6ff',
+                fontWeight: "bolder",
+                stroke: { color: '#000000', width: 5, join: 'round' },
+            },
+        });
+
+        this.pointsText = points;
+        points.anchor = new Point(0.5, 0)
+        points.y = -110;
+        points.zIndex = 100;
+        
+        this.addChild(points)
+            
         if (name)
         {
             const nameTag = new Text(
@@ -28,93 +78,24 @@ export class Humanoid extends Sprite
                 resolution: 2,
                 style: 
                 {
+                    fontWeight: "bold",
+                    fontFamily: "impact",
                     fontSize: 30,
                     fill: 0xffffff,
-                    stroke: { color: '#000000', width: 10, join: 'round' },
+                    stroke: { color: '#000000', width: 5, join: 'round' },
                 },
 
             });
+            
             nameTag.anchor = new Point(0.5, 0)
-            nameTag.y = -110;
+            nameTag.y = -145;
             nameTag.zIndex = 100;
             
             this.addChild(nameTag);
-        }
-    }
 
-    equipTool(tool: Tool)
-    {
-        this.unequipTool();
 
-        this.addChild(tool);
-        this.equippedTool = tool;
-    }
-
-    unequipTool()
-    {
-        if (this.equippedTool === undefined) 
-        {
-            return;
         }
 
-        this.equippedTool.destroy()
-        this.equippedTool = undefined;
-    }
-
-    getHumanoidData()
-    {
-        const humanoidData: HumanoidData = 
-        {
-            position:
-            {
-                x: this.x,
-                y: this.y
-            },
-
-            velocity:
-            {
-                x: this.velocity.x,
-                y: this.velocity.y
-            },
-
-            state: this.state,
-        }
-
-        if (this.equippedTool)
-        {
-            humanoidData.tool = 
-            {
-                name: this.equippedTool.options.name,
-                catagory: this.equippedTool.options.catagory,
-                rotation: this.equippedTool.getRotation(),
-            }
-        }
-
-        return humanoidData;
-    }
-
-    set state(state: HumanoidState)
-    {
-        this.emit("stateChanged", state, this._state);
-        this._state = state;
-    }
-
-    get state()
-    {
-        return this._state;
-    }
-
-    set health(value: number)
-    {
-        if (value <= 0)
-            this.state = HumanoidState.dead;
-
-        this._health = value;
-    }
-
-    get health()
-    {
-        return this._health;
     }
 
 }
