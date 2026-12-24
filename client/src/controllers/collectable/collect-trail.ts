@@ -11,7 +11,7 @@ const CURVE_AWAY_OFFSET = 85;
 /** How far the curve bends sideways, giving it an organic arc. */
 const CURVE_SIDE_OFFSET = 50;
 
-/** Progress at which the collectable begins fading out. */
+/** Progress at which the collectable begins shrinking and fading out. */
 const FADE_START_PROGRESS = 0.65;
 
 /** A point with world coordinates, such as the local player's humanoid. */
@@ -30,6 +30,12 @@ export class CollectTrail
 {
     /** The collectable being animated. */
     private readonly collectable: BaseCollectable;
+
+    /** The orb's original scale before the animation shrinks it. */
+    private readonly initialScaleX: number;
+
+    /** The orb's original scale before the animation shrinks it. */
+    private readonly initialScaleY: number;
 
     /** The collect position relative to the fish when the animation started. */
     private readonly startOffsetX: number;
@@ -66,6 +72,8 @@ export class CollectTrail
     constructor(collectable: BaseCollectable, getFish: () => TargetPosition | undefined, ticker: Ticker)
     {
         this.collectable = collectable;
+        this.initialScaleX = collectable.scale.x;
+        this.initialScaleY = collectable.scale.y;
         this.getFish = getFish;
         this.ticker = ticker;
 
@@ -134,7 +142,10 @@ export class CollectTrail
 
         const fadeProgress = Math.max(0, (progress - FADE_START_PROGRESS) / (1 - FADE_START_PROGRESS));
 
-        this.collectable.alpha = 1 - fadeProgress;
+        const shrink = 1 - fadeProgress;
+
+        this.collectable.scale.set(this.initialScaleX * shrink, this.initialScaleY * shrink);
+        this.collectable.alpha = shrink;
 
         if (progress >= 1)
         {
