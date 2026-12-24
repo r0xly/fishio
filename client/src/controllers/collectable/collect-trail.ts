@@ -17,11 +17,8 @@ const PARTICLE_RADIUS = 9;
 /** Opacity of the particle before the fade-out begins. */
 const PARTICLE_ALPHA = 1;
 
-/** Progress at which the particle begins shrinking and fading out. */
+/** Progress at which the particle begins fading out. */
 const FADE_START_PROGRESS = 0.65;
-
-/** How much the particle shrinks as it reaches the fish. */
-const PARTICLE_END_SCALE = 0.35;
 
 /** A point with world coordinates, such as the local player's humanoid. */
 interface TargetPosition
@@ -156,7 +153,6 @@ export class CollectTrail extends Container
         const fadeProgress = Math.max(0, (progress - FADE_START_PROGRESS) / (1 - FADE_START_PROGRESS));
 
         this.position.set(this.fishX + offsetX, this.fishY + offsetY);
-        this.scale.set(1 - (1 - PARTICLE_END_SCALE) * fadeProgress);
         this.alpha = PARTICLE_ALPHA * (1 - fadeProgress);
 
         if (progress >= 1)
