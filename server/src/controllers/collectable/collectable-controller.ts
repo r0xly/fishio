@@ -15,7 +15,7 @@ import { BaseCollectable } from "./base-collectable";
 import { Shrimp } from "./collectables/shrimp";
 
 /** The maximum number of orbs that will spawn. */
-const MAX_ORBS = 10000;
+const MAX_ORBS = 25000;
 
 /** The maximum number of shrimps that will spawn. */
 const MAX_SHRIMP = 0;
@@ -42,7 +42,7 @@ const ORB_CLUSTER_JITTER = ORB_CLUSTER_CELL_SIZE * 0.12;
 const CLUSTER_SCATTER_POWER = 1;
 
 /** The chance (out of 1) that an orb spawns as a stray anywhere on the map instead of inside a cluster. */
-const STRAY_ORB_CHANCE = 0.2;
+const STRAY_ORB_CHANCE = 0.4;
 
 /** How much (in world units) cluster shapes are warped by noise. Gives each cluster an irregular, organic outline. */
 const ORB_CLUSTER_WARP = ORB_CLUSTER_CELL_SIZE * 0.2;
