@@ -3,13 +3,16 @@ import { randomFloat, randomInt } from "../../../../common/src/util/random";
 import { BaseCollectable } from "./base-collectable";
 
 /** How long the curved collection animation takes, in seconds. */
-const COLLECTION_DURATION = 1;
+const COLLECTION_DURATION = 0.75;
 
 /** How far the curve pushes away from the fish before arcing back in. */
-const CURVE_AWAY_OFFSET = 85;
+const CURVE_AWAY_OFFSET = 35;
 
 /** How far the curve bends sideways, giving it an organic arc. */
-const CURVE_SIDE_OFFSET = 50;
+const CURVE_SIDE_OFFSET = 20;
+
+/** How far from the fish's center the orb lines up with its original direction before entering. */
+const CURVE_APPROACH_OFFSET = 25;
 
 /** Progress at which the collectable begins shrinking and fading out. */
 const FADE_START_PROGRESS = 0.65;
@@ -43,11 +46,17 @@ export class CollectTrail
     /** The collect position relative to the fish when the animation started. */
     private readonly startOffsetY: number;
 
-    /** The control offset that pushes the curve away from the fish. */
-    private readonly controlOffsetX: number;
+    /** The first control offset that pushes the curve away and sideways from the fish. */
+    private readonly control1OffsetX: number;
 
-    /** The control offset that pushes the curve away from the fish. */
-    private readonly controlOffsetY: number;
+    /** The first control offset that pushes the curve away and sideways from the fish. */
+    private readonly control1OffsetY: number;
+
+    /** The second control offset that lines the return up with the original direction. */
+    private readonly control2OffsetX: number;
+
+    /** The second control offset that lines the return up with the original direction. */
+    private readonly control2OffsetY: number;
 
     /** The fish's last known position, used if the player despawns mid-animation. */
     private fishX: number;
@@ -104,14 +113,18 @@ export class CollectTrail
         const sideX = -awayY * side;
         const sideY = awayX * side;
 
-        this.controlOffsetX = awayX * CURVE_AWAY_OFFSET + sideX * CURVE_SIDE_OFFSET;
-        this.controlOffsetY = awayY * CURVE_AWAY_OFFSET + sideY * CURVE_SIDE_OFFSET;
+        this.control1OffsetX = awayX * (distance + CURVE_AWAY_OFFSET) + sideX * CURVE_SIDE_OFFSET;
+        this.control1OffsetY = awayY * (distance + CURVE_AWAY_OFFSET) + sideY * CURVE_SIDE_OFFSET;
+        this.control2OffsetX = awayX * CURVE_APPROACH_OFFSET;
+        this.control2OffsetY = awayY * CURVE_APPROACH_OFFSET;
 
         this.ticker.add(this.tick, this);
     }
 
     /**
-     * Advances the collectable along a quadratic Bezier curve in fish-relative space.
+     * Advances the collectable along a cubic Bezier curve in fish-relative space. The
+     * curve arcs away from the fish, then straightens so it enters the center from the
+     * direction the orb was originally collected from.
      *
      * @param ticker The ticker provided by the game loop.
      */
@@ -131,12 +144,17 @@ export class CollectTrail
         }
 
         const inverse = 1 - eased;
-        const startWeight = inverse * inverse;
-        const controlWeight = 2 * inverse * eased;
+        const startWeight = inverse * inverse * inverse;
+        const control1Weight = 3 * inverse * inverse * eased;
+        const control2Weight = 3 * inverse * eased * eased;
 
-        // Bezier from the fish-relative start offset to (0, 0), the fish's center.
-        const offsetX = startWeight * this.startOffsetX + controlWeight * this.controlOffsetX;
-        const offsetY = startWeight * this.startOffsetY + controlWeight * this.controlOffsetY;
+        // Cubic Bezier from the fish-relative start offset to (0, 0), the fish's center.
+        const offsetX = startWeight * this.startOffsetX
+            + control1Weight * this.control1OffsetX
+            + control2Weight * this.control2OffsetX;
+        const offsetY = startWeight * this.startOffsetY
+            + control1Weight * this.control1OffsetY
+            + control2Weight * this.control2OffsetY;
 
         this.collectable.position.set(this.fishX + offsetX, this.fishY + offsetY);
 

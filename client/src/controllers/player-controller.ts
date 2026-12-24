@@ -28,7 +28,7 @@ const ANIMATION_SPEED_SCALE = 1 / 10;
 const ANIMATION_RANGE = Math.PI / 10;
 
 /** Extra collection radius added only for orbs. */
-const ORB_COLLECT_RADIUS_OFFSET = 20;
+const ORB_COLLECT_RADIUS_OFFSET = 28;
 
 /**
  * Controls the local player's humanoid, including movement, rotation, and the hover animation.
