@@ -10,9 +10,10 @@ import { CollectablesData } from "../../../../common/src/network/messages/server
 import { CollectableAdded } from "../../../../common/src/network/messages/server-to-client/collectable-added";
 import { CollectableRemoved } from "../../../../common/src/network/messages/server-to-client/collectable-removed";
 import { SyncHumanoids } from "../../../../common/src/network/messages/server-to-client/players-location";
-import { AgentDespawned } from "../../../../common/src/network/messages/server-to-client/agent-despawned";
-import { AgentPositions } from "../../../../common/src/network/messages/server-to-client/agent-positions";
-import { AgentSpawned } from "../../../../common/src/network/messages/server-to-client/agent-spawned";
+import { AgentRemoved } from "../../../../common/src/network/messages/server-to-client/agent-removed";
+import { SyncAgentPositions } from "../../../../common/src/network/messages/server-to-client/sync-agent-positions";
+import { AgentAdded } from "../../../../common/src/network/messages/server-to-client/agent-added";
+import { AgentData } from "../../../../common/src/network/messages/server-to-client/agent-data";
 import { AgentsData } from "../../../../common/src/network/messages/server-to-client/agents-data";
 
 
@@ -27,9 +28,10 @@ export declare interface Messages
     on(event: MessageId.collectableAdded, listener: (message: CollectableAdded) => void): this
     on(event: MessageId.collectableRemoved, listener: (message: CollectableRemoved) => void): this
     on(event: MessageId.agentsData, listener: (message: AgentsData) => void): this
-    on(event: MessageId.agentSpawned, listener: (message: AgentSpawned) => void): this
-    on(event: MessageId.agentDespawned, listener: (message: AgentDespawned) => void): this
-    on(event: MessageId.agentPositions, listener: (message: AgentPositions) => void): this
+    on(event: MessageId.agentData, listener: (message: AgentData) => void): this
+    on(event: MessageId.agentAdded, listener: (message: AgentAdded) => void): this
+    on(event: MessageId.agentRemoved, listener: (message: AgentRemoved) => void): this
+    on(event: MessageId.syncAgentPositions, listener: (message: SyncAgentPositions) => void): this
 
     on(event: MessageId, listener: Function): this
 }

@@ -4,7 +4,7 @@ import { Message } from "../message-decorator";
 import { MessageId } from "../message-id";
 
 /** A single agent position entry. */
-export interface AgentPositionData
+export interface AgentPositionUpdate
 {
     /** The agent's unique identifier. */
     agentId: number;
@@ -17,7 +17,7 @@ export interface AgentPositionData
 }
 
 /**
- * A message that contains the positions of all agents in the simulation. Server to client.
+ * A message that contains updated positions for agents. Server to client.
  *
  * Structure:
  *  uint8       messageId
@@ -27,16 +27,16 @@ export interface AgentPositionData
  *  int16       y
  *  ...
  */
-@Message(MessageId.agentPositions)
-export class AgentPositions extends BaseMessage
+@Message(MessageId.syncAgentPositions)
+export class SyncAgentPositions extends BaseMessage
 {
     /** Agent positions keyed by agent id. */
-    private readonly agentPositions = new Map<number, AgentPositionData>();
+    private readonly agentPositions = new Map<number, AgentPositionUpdate>();
 
     /**
      * @param agentPositions An optional list of agent positions to initialize the message with.
      */
-    constructor(agentPositions: AgentPositionData[] = [])
+    constructor(agentPositions: AgentPositionUpdate[] = [])
     {
         super();
 
@@ -66,14 +66,14 @@ export class AgentPositions extends BaseMessage
         return buffer;
     }
 
-    static deserialize(buffer: ArrayBuffer): AgentPositions
+    static deserialize(buffer: ArrayBuffer): SyncAgentPositions
     {
         const bitStream = new BitStream(buffer);
 
         const messageId = bitStream.readUint8();
         const numberOfAgents = bitStream.readUint16();
 
-        const message = new AgentPositions();
+        const message = new SyncAgentPositions();
 
         for (let agentCounter = 0; agentCounter < numberOfAgents; agentCounter++)
         {
@@ -102,7 +102,7 @@ export class AgentPositions extends BaseMessage
     /**
      * @returns All agent position entries.
      */
-    getAgentPositions(): AgentPositionData[]
+    getAgentPositions(): AgentPositionUpdate[]
     {
         return Array.from(this.agentPositions.values());
     }

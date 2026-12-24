@@ -16,6 +16,8 @@ export const enum MessageId
 
     sprintTick,
 
+    requestAgentData,
+
     
     /**
      * Server to client.
@@ -33,7 +35,8 @@ export const enum MessageId
     collectableRemoved,
 
     agentsData,
-    agentSpawned,
-    agentDespawned,
-    agentPositions,
+    agentData,
+    agentAdded,
+    agentRemoved,
+    syncAgentPositions,
 }

@@ -4,7 +4,7 @@ import { Message } from "../message-decorator";
 import { MessageId } from "../message-id";
 
 /**
- * Contains the data for an agent that just spawned. Server to client.
+ * Contains the data for an agent that was added. Server to client.
  *
  * Structure:
  *  uint8       messageId
@@ -13,8 +13,8 @@ import { MessageId } from "../message-id";
  *  int16       x
  *  int16       y
  */
-@Message(MessageId.agentSpawned)
-export class AgentSpawned extends BaseMessage
+@Message(MessageId.agentAdded)
+export class AgentAdded extends BaseMessage
 {
     /**
      * @param agentId The agent's unique identifier.
@@ -46,7 +46,7 @@ export class AgentSpawned extends BaseMessage
         return buffer;
     }
 
-    static deserialize(buffer: ArrayBuffer): AgentSpawned
+    static deserialize(buffer: ArrayBuffer): AgentAdded
     {
         const bitStream = new BitStream(buffer);
 
@@ -56,6 +56,6 @@ export class AgentSpawned extends BaseMessage
         const x = bitStream.readInt16();
         const y = bitStream.readInt16();
 
-        return new AgentSpawned(agentId, speciesId, x, y);
+        return new AgentAdded(agentId, speciesId, x, y);
     }
 }

@@ -4,17 +4,17 @@ import { Message } from "../message-decorator";
 import { MessageId } from "../message-id";
 
 /**
- * A message that indicates an agent was despawned. Server to client.
+ * Requests data for a specific agent. Client to server.
  *
  * Structure:
  *  uint8       messageId
  *  uint16      agentId
  */
-@Message(MessageId.agentDespawned)
-export class AgentDespawned extends BaseMessage
+@Message(MessageId.requestAgentData)
+export class RequestAgentData extends BaseMessage
 {
     /**
-     * @param agentId The id of the agent that was despawned.
+     * @param agentId The id of the agent to request data for.
      */
     constructor(public agentId: number)
     {
@@ -33,13 +33,13 @@ export class AgentDespawned extends BaseMessage
         return buffer;
     }
 
-    static deserialize(buffer: ArrayBuffer): AgentDespawned
+    static deserialize(buffer: ArrayBuffer): RequestAgentData
     {
         const bitStream = new BitStream(buffer);
 
         const messageId = bitStream.readUint8();
         const agentId = bitStream.readUint16();
 
-        return new AgentDespawned(agentId);
+        return new RequestAgentData(agentId);
     }
 }

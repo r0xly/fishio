@@ -11,9 +11,10 @@ import "../../../../common/src/network/messages/server-to-client/collectable-rem
 import "../../../../common/src/network/messages/server-to-client/players-location";
 import "../../../../common/src/network/messages/server-to-client/humanoid-added";
 import "../../../../common/src/network/messages/server-to-client/humanoid-removed";
-import "../../../../common/src/network/messages/server-to-client/agent-despawned";
-import "../../../../common/src/network/messages/server-to-client/agent-positions";
-import "../../../../common/src/network/messages/server-to-client/agent-spawned";
+import "../../../../common/src/network/messages/server-to-client/agent-removed";
+import "../../../../common/src/network/messages/server-to-client/sync-agent-positions";
+import "../../../../common/src/network/messages/server-to-client/agent-added";
+import "../../../../common/src/network/messages/server-to-client/agent-data";
 import "../../../../common/src/network/messages/server-to-client/agents-data";
 import { Humanoids } from "./humanoids";
 import { PopupWindow } from "../ui/popup-window";

@@ -22,4 +22,10 @@ export const GameAssets =
 
 	{ alias: "orb", src: "assets/collectables/orb.png"},
 	{ alias: "shrimp", src: "assets/collectables/shrimp.png" },
+
+	{ alias: "shrimp-agent-1", src: "assets/agent-species/shrimp-1.png" },
+	{ alias: "shrimp-agent-2", src: "assets/agent-species/shrimp-2.png" },
+	{ alias: "shrimp-agent-3", src: "assets/agent-species/shrimp-3.png" },
+	{ alias: "shrimp-agent-4", src: "assets/agent-species/shrimp-4.png" },
+
 ]

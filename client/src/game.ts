@@ -7,6 +7,8 @@ import { PopupWindowController } from "./controllers/ui/popup-window-controller"
 import { randomInt } from "../../common/src/util/random";
 import { NetworkController } from "./controllers/network/network-controller";
 import { CollectableController } from "./controllers/collectable/collectable-controller";
+import { AgentController } from "./controllers/agents/agent-controller";
+import { AgentSyncController } from "./controllers/agents/agent-sync-controller";
 import { MAP_MAX_X, MAP_MAX_Y, MAP_MIN_X, MAP_MIN_Y } from "../../common/src/const";
 
 export class Game
@@ -21,6 +23,8 @@ export class Game
     inputController = new InputController(this);
     networkController = new NetworkController(this);
     collectableController = new CollectableController(this);
+    agentController = new AgentController(this);
+    agentSyncController = new AgentSyncController(this);
 
     constructor(public pixi: Application)
     {

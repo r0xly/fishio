@@ -9,7 +9,7 @@ const CAMERA_MOVE_TOLERANCE = 0.1;
 const ZOOM_STEP = 0.5;
 
 /** This indicates how far out the camera can zoom. */
-const MIN_ZOOM_SCALE = 0.5;
+const MIN_ZOOM_SCALE = 0.1;
 
 /** This indicates how far in the camera can zoom. */
 const MAX_ZOOM_SCALE = 2;

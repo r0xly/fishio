@@ -3,8 +3,8 @@ import { BaseMessage } from "../base-message";
 import { Message } from "../message-decorator";
 import { MessageId } from "../message-id";
 
-/** The data of a single spawned agent. */
-export interface AgentNetworkData
+/** The data of a single agent. */
+export interface AgentData
 {
     /** The agent's unique identifier. */
     agentId: number;
@@ -20,7 +20,9 @@ export interface AgentNetworkData
 }
 
 /**
- * A message that contains the data of all spawned agents. Server to client.
+ * Contains data for all currently active agents. Server to client.
+ *
+ * Sent when a player joins.
  *
  * Structure:
  *  uint8       messageId
@@ -35,9 +37,9 @@ export interface AgentNetworkData
 export class AgentsData extends BaseMessage
 {
     /**
-     * @param agents The data for all spawned agents.
+     * @param agents The agent data entries.
      */
-    constructor(public agents: AgentNetworkData[])
+    constructor(public agents: AgentData[])
     {
         super();
     }
@@ -68,7 +70,7 @@ export class AgentsData extends BaseMessage
 
         const messageId = bitStream.readUint8();
         const totalAgents = bitStream.readUint16();
-        const agents: AgentNetworkData[] = [];
+        const agents: AgentData[] = [];
 
         for (let agentCounter = 0; agentCounter < totalAgents; agentCounter++)
         {
