@@ -15,31 +15,37 @@ import { BaseCollectable } from "./base-collectable";
 import { Shrimp } from "./collectables/shrimp";
 
 /** The maximum number of orbs that will spawn. */
-const MAX_ORBS = 4500;
+const MAX_ORBS = 10000;
 
 /** The maximum number of shrimps that will spawn. */
-const MAX_SHRIMP = 6;
+const MAX_SHRIMP = 0;
 
 /** The number of collectables that respawn on each respawn tick. */
 const COLLECTABLES_PER_RESPAWN_TICK = 3;
 
-/** The number of cluster rows and columns placed across the map. More clusters means tighter spacing. */
-const ORB_CLUSTER_GRID = 5;
+/** Target number of orbs per cluster, so density stays consistent as the map and orb count grow. */
+const ORBS_PER_CLUSTER = 180;
 
-/** The base radius of each orb cluster before warping. Determines how spread out the orbs inside a cluster are. */
-const ORB_CLUSTER_RADIUS = 1200;
+/** The number of cluster rows and columns placed across the map. */
+const ORB_CLUSTER_GRID = Math.max(1, Math.round(Math.sqrt(MAX_ORBS / ORBS_PER_CLUSTER)));
+
+/** Size of one cluster grid cell in world units. */
+const ORB_CLUSTER_CELL_SIZE = Math.min(MAP_MAX_X - MAP_MIN_X, MAP_MAX_Y - MAP_MIN_Y) / ORB_CLUSTER_GRID;
+
+/** The base radius of each orb cluster before warping. Scales with cell size so clusters cover the map evenly. */
+const ORB_CLUSTER_RADIUS = ORB_CLUSTER_CELL_SIZE * 0.52;
 
 /** How far (in world units) a cluster center can drift from its grid position. Prevents a rigid grid look. */
-const ORB_CLUSTER_JITTER = 350;
+const ORB_CLUSTER_JITTER = ORB_CLUSTER_CELL_SIZE * 0.12;
 
 /** How strongly orbs are packed toward a cluster's center. Lower values spread them more evenly throughout a cluster. */
 const CLUSTER_SCATTER_POWER = 1;
 
 /** The chance (out of 1) that an orb spawns as a stray anywhere on the map instead of inside a cluster. */
-const STRAY_ORB_CHANCE = 0.15;
+const STRAY_ORB_CHANCE = 0.2;
 
 /** How much (in world units) cluster shapes are warped by noise. Gives each cluster an irregular, organic outline. */
-const ORB_CLUSTER_WARP = 600;
+const ORB_CLUSTER_WARP = ORB_CLUSTER_CELL_SIZE * 0.2;
 
 /** The number of cells in the noise grid used to warp cluster shapes. */
 const WARP_NOISE_CELLS = 6;

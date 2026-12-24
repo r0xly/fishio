@@ -8,13 +8,13 @@ export const MAX_DISPLAY_NAME_LENGTH = 20;
 export const MAP_MIN_X = 0;
 
 /** The right boundary of the map. */
-export const MAP_MAX_X = 11000;
+export const MAP_MAX_X = 11000 * 2;
 
 /** The top boundart of the map. */
 export const MAP_MIN_Y = 0;
 
 /** The bottom boundary of the map. */
-export const MAP_MAX_Y = 11000;
+export const MAP_MAX_Y = 11000 * 2;
 
 /** The default amount of points a player starts with. */
 export const DEFAULT_POINTS = 50;
