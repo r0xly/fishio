@@ -75,13 +75,12 @@ export class CollectableController
             {
                 const collectable = collectableMap.get(collectableId);
 
-                const collectablePosition = collectableRemovedMessage.collectableData.position;
                 const viewBounds = this.game.cameraController.getViewBounds();
 
-                if (collectablePosition.x > viewBounds.left - CULL_MARGIN && collectablePosition.x < viewBounds.right + CULL_MARGIN &&
-                    collectablePosition.y > viewBounds.top - CULL_MARGIN && collectablePosition.y < viewBounds.bottom + CULL_MARGIN)
+                if (collectable.x > viewBounds.left - CULL_MARGIN && collectable.x < viewBounds.right + CULL_MARGIN &&
+                    collectable.y > viewBounds.top - CULL_MARGIN && collectable.y < viewBounds.bottom + CULL_MARGIN)
                 {
-                    const collectBurst = new CollectBurst(collectablePosition.x, collectablePosition.y, this.game.pixi.ticker);
+                    const collectBurst = new CollectBurst(collectable.x, collectable.y, this.game.pixi.ticker);
 
                     this.game.workspace.addChild(collectBurst);
                 }

@@ -14,7 +14,7 @@ const BURST_LINE_WIDTH = 6;
 const BURST_GROWTH_RATE = 180;
 
 /** How fast the burst ring fades out per second. */
-const BURST_FADE_RATE = 4;
+const BURST_FADE_RATE = 5;
 
 const BURST_COLORS =
 [
@@ -36,6 +36,9 @@ export class CollectBurst extends Container
     /** The current radius of the ring. */
     private radius = BURST_START_RADIUS;
 
+    /** The color of the burst ring. */
+    private color = BURST_COLORS[randomInt(0, BURST_COLORS.length - 1)];
+
     /** The ticker used to advance the animation. */
     private ticker: Ticker;
 
@@ -51,7 +54,6 @@ export class CollectBurst extends Container
         this.ticker = ticker;
 
         this.position.set(x, y);
-        this.ring.lineStyle(BURST_LINE_WIDTH, BURST_COLORS[randomInt(0, BURST_COLORS.length)], 1);
         this.addChild(this.ring);
 
         this.drawRing();
@@ -74,7 +76,7 @@ export class CollectBurst extends Container
         if (this.alpha <= 0 || this.radius >= BURST_END_RADIUS)
         {
             this.ticker.remove(this.tick, this);
-            this.destroy();
+            this.destroy({ children: true });
             return;
         }
 
@@ -87,6 +89,6 @@ export class CollectBurst extends Container
     private drawRing()
     {
         this.ring.clear();
-        this.ring.drawCircle(0, 0, this.radius);
+        this.ring.circle(0, 0, this.radius).stroke({ width: BURST_LINE_WIDTH, color: this.color, alpha: 1 });
     }
 }
