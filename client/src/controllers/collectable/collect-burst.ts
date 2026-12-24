@@ -2,19 +2,22 @@ import { Container, Graphics, Ticker } from "pixi.js";
 import { randomInt } from "../../../../common/src/util/random";
 
 /** The starting radius of the collection burst ring. */
-const BURST_START_RADIUS = 8;
+const BURST_START_RADIUS = 4;
 
 /** The radius the burst ring grows to before it disappears. */
-const BURST_END_RADIUS = 45;
+const BURST_END_RADIUS = 22;
 
 /** The thickness of the burst ring. */
-const BURST_LINE_WIDTH = 6;
+const BURST_LINE_WIDTH = 2;
+
+/** The opacity of the burst ring when it first appears. */
+const BURST_START_ALPHA = 0.5;
 
 /** How fast the burst ring expands per second. */
-const BURST_GROWTH_RATE = 180;
+const BURST_GROWTH_RATE = 70;
 
 /** How fast the burst ring fades out per second. */
-const BURST_FADE_RATE = 5;
+const BURST_FADE_RATE = 2;
 
 const BURST_COLORS =
 [
@@ -54,6 +57,7 @@ export class CollectBurst extends Container
         this.ticker = ticker;
 
         this.position.set(x, y);
+        this.alpha = BURST_START_ALPHA;
         this.addChild(this.ring);
 
         this.drawRing();
