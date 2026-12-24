@@ -1,6 +1,6 @@
-import { Container, Graphics, Ticker } from "pixi.js";
+import { Ticker } from "pixi.js";
 import { randomFloat, randomInt } from "../../../../common/src/util/random";
-import { ORB_COLORS } from "./collectables/orb";
+import { BaseCollectable } from "./base-collectable";
 
 /** How long the curved collection animation takes, in seconds. */
 const COLLECTION_DURATION = 1;
@@ -11,13 +11,7 @@ const CURVE_AWAY_OFFSET = 85;
 /** How far the curve bends sideways, giving it an organic arc. */
 const CURVE_SIDE_OFFSET = 50;
 
-/** Radius of the collected orb particle. */
-const PARTICLE_RADIUS = 9;
-
-/** Opacity of the particle before the fade-out begins. */
-const PARTICLE_ALPHA = 1;
-
-/** Progress at which the particle begins fading out. */
+/** Progress at which the collectable begins fading out. */
 const FADE_START_PROGRESS = 0.65;
 
 /** A point with world coordinates, such as the local player's humanoid. */
@@ -28,26 +22,26 @@ interface TargetPosition
 }
 
 /**
- * A glowing particle anchored relative to the fish. It arcs out from where the orb was
- * collected (already inside the fish's radius), then tweens back into the fish while
- * following the fish's position and fading out.
+ * Curves a just-collected orb away from the fish and then back into it, following the
+ * fish's position as the animation's origin. The orb's own sprite (scale, tint, texture)
+ * is animated directly so nothing gets reset when the animation begins.
  */
-export class CollectTrail extends Container
+export class CollectTrail
 {
-    /** The glowing particle that travels along the curve. */
-    private particle = new Graphics();
+    /** The collectable being animated. */
+    private readonly collectable: BaseCollectable;
 
     /** The collect position relative to the fish when the animation started. */
-    private startOffsetX: number;
+    private readonly startOffsetX: number;
 
     /** The collect position relative to the fish when the animation started. */
-    private startOffsetY: number;
+    private readonly startOffsetY: number;
 
     /** The control offset that pushes the curve away from the fish. */
-    private controlOffsetX: number;
+    private readonly controlOffsetX: number;
 
     /** The control offset that pushes the curve away from the fish. */
-    private controlOffsetY: number;
+    private readonly controlOffsetY: number;
 
     /** The fish's last known position, used if the player despawns mid-animation. */
     private fishX: number;
@@ -56,34 +50,32 @@ export class CollectTrail extends Container
     private fishY: number;
 
     /** Supplies the fish's current position each frame. */
-    private getFish: () => TargetPosition | undefined;
+    private readonly getFish: () => TargetPosition | undefined;
 
     /** How much of the animation has elapsed, in seconds. */
     private elapsed = 0;
 
     /** The ticker used to advance the animation. */
-    private ticker: Ticker;
+    private readonly ticker: Ticker;
 
     /**
-     * @param x The world X position where the collectable was collected.
-     * @param y The world Y position where the collectable was collected.
+     * @param collectable The collected orb to animate.
      * @param getFish Returns the fish's current position, or undefined if despawned.
      * @param ticker The ticker used to advance the animation.
      */
-    constructor(x: number, y: number, getFish: () => TargetPosition | undefined, ticker: Ticker)
+    constructor(collectable: BaseCollectable, getFish: () => TargetPosition | undefined, ticker: Ticker)
     {
-        super();
-
-        this.ticker = ticker;
+        this.collectable = collectable;
         this.getFish = getFish;
+        this.ticker = ticker;
 
         const fish = getFish();
-        this.fishX = fish ? fish.x : x;
-        this.fishY = fish ? fish.y : y;
+        this.fishX = fish ? fish.x : collectable.x;
+        this.fishY = fish ? fish.y : collectable.y;
 
         // The orb is collected inside the fish's radius, so start relative to the fish.
-        this.startOffsetX = x - this.fishX;
-        this.startOffsetY = y - this.fishY;
+        this.startOffsetX = collectable.x - this.fishX;
+        this.startOffsetY = collectable.y - this.fishY;
 
         let awayX = this.startOffsetX;
         let awayY = this.startOffsetY;
@@ -107,23 +99,11 @@ export class CollectTrail extends Container
         this.controlOffsetX = awayX * CURVE_AWAY_OFFSET + sideX * CURVE_SIDE_OFFSET;
         this.controlOffsetY = awayY * CURVE_AWAY_OFFSET + sideY * CURVE_SIDE_OFFSET;
 
-        const color = ORB_COLORS[randomInt(0, ORB_COLORS.length - 1)];
-
-        this.particle
-            .circle(0, 0, PARTICLE_RADIUS * 2.2)
-            .fill({ color: color, alpha: 0.25 })
-            .circle(0, 0, PARTICLE_RADIUS)
-            .fill({ color: color, alpha: 1 });
-
-        this.position.set(x, y);
-        this.alpha = PARTICLE_ALPHA;
-        this.addChild(this.particle);
-
         this.ticker.add(this.tick, this);
     }
 
     /**
-     * Advances the particle along a quadratic Bezier curve in fish-relative space.
+     * Advances the collectable along a quadratic Bezier curve in fish-relative space.
      *
      * @param ticker The ticker provided by the game loop.
      */
@@ -150,15 +130,16 @@ export class CollectTrail extends Container
         const offsetX = startWeight * this.startOffsetX + controlWeight * this.controlOffsetX;
         const offsetY = startWeight * this.startOffsetY + controlWeight * this.controlOffsetY;
 
+        this.collectable.position.set(this.fishX + offsetX, this.fishY + offsetY);
+
         const fadeProgress = Math.max(0, (progress - FADE_START_PROGRESS) / (1 - FADE_START_PROGRESS));
 
-        this.position.set(this.fishX + offsetX, this.fishY + offsetY);
-        this.alpha = PARTICLE_ALPHA * (1 - fadeProgress);
+        this.collectable.alpha = 1 - fadeProgress;
 
         if (progress >= 1)
         {
             this.ticker.remove(this.tick, this);
-            this.destroy({ children: true });
+            this.collectable.destroy();
         }
     };
 }

@@ -77,20 +77,18 @@ export class CollectableController
                 const playerHumanoid = this.game.playerController.humanoid;
                 const viewBounds = this.game.cameraController.getViewBounds();
 
-                if (playerHumanoid && collectable.x > viewBounds.left - CULL_MARGIN && collectable.x < viewBounds.right + CULL_MARGIN &&
+                if (collectableType === CollectableType.orb && playerHumanoid &&
+                    collectable.x > viewBounds.left - CULL_MARGIN && collectable.x < viewBounds.right + CULL_MARGIN &&
                     collectable.y > viewBounds.top - CULL_MARGIN && collectable.y < viewBounds.bottom + CULL_MARGIN)
                 {
-                    const collectTrail = new CollectTrail(
-                        collectable.x,
-                        collectable.y,
-                        () => this.game.playerController.humanoid,
-                        this.game.pixi.ticker);
-
-                    this.game.workspace.addChild(collectTrail);
+                    new CollectTrail(collectable, () => this.game.playerController.humanoid, this.game.pixi.ticker);
+                }
+                else
+                {
+                    collectable.destroy();
                 }
 
                 collectableMap.delete(collectableId);
-                collectable.destroy();
             }
         });
     }
