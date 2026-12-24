@@ -3,22 +3,22 @@ import { randomFloat, randomInt } from "../../../../common/src/util/random";
 import { ORB_COLORS } from "./collectables/orb";
 
 /** How long the curved collection animation takes, in seconds. */
-const COLLECTION_DURATION = 0.45;
+const COLLECTION_DURATION = 1;
 
-/** How far the curve pushes away from the player before arcing back. */
-const CURVE_AWAY_OFFSET = 45;
+/** How far the curve pushes away from the fish before arcing back in. */
+const CURVE_AWAY_OFFSET = 110;
 
 /** How far the curve bends sideways, giving it an organic arc. */
-const CURVE_SIDE_OFFSET = 30;
+const CURVE_SIDE_OFFSET = 70;
 
 /** Radius of the collected orb particle. */
-const PARTICLE_RADIUS = 5;
+const PARTICLE_RADIUS = 9;
 
 /** Starting opacity of the particle. */
-const PARTICLE_ALPHA = 0.8;
+const PARTICLE_ALPHA = 1;
 
-/** How much the particle shrinks as it reaches the player. */
-const PARTICLE_END_SCALE = 0.25;
+/** How much the particle shrinks as it reaches the fish. */
+const PARTICLE_END_SCALE = 0.35;
 
 /** A point with world coordinates, such as the local player's humanoid. */
 interface TargetPosition
@@ -28,34 +28,35 @@ interface TargetPosition
 }
 
 /**
- * A subtle curved particle that drifts away from the player and then tweens back into
- * them, following the player's live position as the animation's destination.
+ * A glowing particle anchored relative to the fish. It arcs out from where the orb was
+ * collected (already inside the fish's radius), then tweens back into the fish while
+ * following the fish's position and fading out.
  */
 export class CollectTrail extends Container
 {
     /** The glowing particle that travels along the curve. */
     private particle = new Graphics();
 
-    /** The world position where the collectable was collected. */
-    private startX: number;
+    /** The collect position relative to the fish when the animation started. */
+    private startOffsetX: number;
 
-    /** The world position where the collectable was collected. */
-    private startY: number;
+    /** The collect position relative to the fish when the animation started. */
+    private startOffsetY: number;
 
-    /** The control point that pushes the curve away from the player. */
-    private controlX: number;
+    /** The control offset that pushes the curve away from the fish. */
+    private controlOffsetX: number;
 
-    /** The control point that pushes the curve away from the player. */
-    private controlY: number;
+    /** The control offset that pushes the curve away from the fish. */
+    private controlOffsetY: number;
 
-    /** The player's last known position, used if the player despawns mid-animation. */
-    private targetX: number;
+    /** The fish's last known position, used if the player despawns mid-animation. */
+    private fishX: number;
 
-    /** The player's last known position, used if the player despawns mid-animation. */
-    private targetY: number;
+    /** The fish's last known position, used if the player despawns mid-animation. */
+    private fishY: number;
 
-    /** Supplies the player's current position each frame. */
-    private getTarget: () => TargetPosition | undefined;
+    /** Supplies the fish's current position each frame. */
+    private getFish: () => TargetPosition | undefined;
 
     /** How much of the animation has elapsed, in seconds. */
     private elapsed = 0;
@@ -64,57 +65,57 @@ export class CollectTrail extends Container
     private ticker: Ticker;
 
     /**
-     * @param x The X position where the collectable was collected.
-     * @param y The Y position where the collectable was collected.
-     * @param getTarget Returns the player's current position, or undefined if despawned.
+     * @param x The world X position where the collectable was collected.
+     * @param y The world Y position where the collectable was collected.
+     * @param getFish Returns the fish's current position, or undefined if despawned.
      * @param ticker The ticker used to advance the animation.
      */
-    constructor(x: number, y: number, getTarget: () => TargetPosition | undefined, ticker: Ticker)
+    constructor(x: number, y: number, getFish: () => TargetPosition | undefined, ticker: Ticker)
     {
         super();
 
         this.ticker = ticker;
-        this.getTarget = getTarget;
-        this.startX = x;
-        this.startY = y;
+        this.getFish = getFish;
 
-        const target = getTarget();
-        this.targetX = target ? target.x : x;
-        this.targetY = target ? target.y : y;
+        const fish = getFish();
+        this.fishX = fish ? fish.x : x;
+        this.fishY = fish ? fish.y : y;
 
-        // Point away from the player, plus a random perpendicular bend for the arc.
-        let awayX = this.startX - this.targetX;
-        let awayY = this.startY - this.targetY;
-        const distance = Math.hypot(awayX, awayY);
+        // The orb is collected inside the fish's radius, so start relative to the fish.
+        this.startOffsetX = x - this.fishX;
+        this.startOffsetY = y - this.fishY;
 
-        if (distance > 0)
-        {
-            awayX /= distance;
-            awayY /= distance;
-        }
-        else
+        let awayX = this.startOffsetX;
+        let awayY = this.startOffsetY;
+        let distance = Math.hypot(awayX, awayY);
+
+        if (distance < 1)
         {
             const angle = randomFloat(0, Math.PI * 2);
             awayX = Math.cos(angle);
             awayY = Math.sin(angle);
+            distance = 1;
         }
+
+        awayX /= distance;
+        awayY /= distance;
 
         const side = randomInt(0, 1) === 0 ? 1 : -1;
         const sideX = -awayY * side;
         const sideY = awayX * side;
 
-        this.controlX = this.startX + awayX * CURVE_AWAY_OFFSET + sideX * CURVE_SIDE_OFFSET;
-        this.controlY = this.startY + awayY * CURVE_AWAY_OFFSET + sideY * CURVE_SIDE_OFFSET;
+        this.controlOffsetX = awayX * CURVE_AWAY_OFFSET + sideX * CURVE_SIDE_OFFSET;
+        this.controlOffsetY = awayY * CURVE_AWAY_OFFSET + sideY * CURVE_SIDE_OFFSET;
 
         const color = ORB_COLORS[randomInt(0, ORB_COLORS.length - 1)];
 
         this.particle
-            .circle(0, 0, PARTICLE_RADIUS * 2)
-            .fill({ color: color, alpha: 0.2 })
+            .circle(0, 0, PARTICLE_RADIUS * 2.2)
+            .fill({ color: color, alpha: 0.25 })
             .circle(0, 0, PARTICLE_RADIUS)
             .fill({ color: color, alpha: 1 });
 
-        this.position.set(this.startX, this.startY);
+        this.position.set(x, y);
         this.alpha = PARTICLE_ALPHA;
         this.addChild(this.particle);
 
@@ -122,7 +123,7 @@ export class CollectTrail extends Container
     }
 
     /**
-     * Advances the particle along a quadratic Bezier curve toward the player.
+     * Advances the particle along a quadratic Bezier curve in fish-relative space.
      *
      * @param ticker The ticker provided by the game loop.
      */
@@ -133,23 +134,25 @@ export class CollectTrail extends Container
         const progress = Math.min(1, this.elapsed / COLLECTION_DURATION);
         const eased = progress * progress;
 
-        const target = this.getTarget();
+        const fish = this.getFish();
 
-        if (target)
+        if (fish)
         {
-            this.targetX = target.x;
-            this.targetY = target.y;
+            this.fishX = fish.x;
+            this.fishY = fish.y;
         }
 
         const inverse = 1 - eased;
         const startWeight = inverse * inverse;
         const controlWeight = 2 * inverse * eased;
-        const targetWeight = eased * eased;
 
-        this.x = startWeight * this.startX + controlWeight * this.controlX + targetWeight * this.targetX;
-        this.y = startWeight * this.startY + controlWeight * this.controlY + targetWeight * this.targetY;
+        // Bezier from the fish-relative start offset to (0, 0), the fish's center.
+        const offsetX = startWeight * this.startOffsetX + controlWeight * this.controlOffsetX;
+        const offsetY = startWeight * this.startOffsetY + controlWeight * this.controlOffsetY;
+
+        this.position.set(this.fishX + offsetX, this.fishY + offsetY);
         this.scale.set(1 - (1 - PARTICLE_END_SCALE) * eased);
-        this.alpha = PARTICLE_ALPHA * (1 - 0.3 * eased);
+        this.alpha = PARTICLE_ALPHA * (1 - progress * progress);
 
         if (progress >= 1)
         {
