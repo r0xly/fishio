@@ -6,16 +6,19 @@ import { ORB_COLORS } from "./collectables/orb";
 const COLLECTION_DURATION = 1;
 
 /** How far the curve pushes away from the fish before arcing back in. */
-const CURVE_AWAY_OFFSET = 110;
+const CURVE_AWAY_OFFSET = 85;
 
 /** How far the curve bends sideways, giving it an organic arc. */
-const CURVE_SIDE_OFFSET = 70;
+const CURVE_SIDE_OFFSET = 50;
 
 /** Radius of the collected orb particle. */
 const PARTICLE_RADIUS = 9;
 
-/** Starting opacity of the particle. */
+/** Opacity of the particle before the fade-out begins. */
 const PARTICLE_ALPHA = 1;
+
+/** Progress at which the particle begins shrinking and fading out. */
+const FADE_START_PROGRESS = 0.65;
 
 /** How much the particle shrinks as it reaches the fish. */
 const PARTICLE_END_SCALE = 0.35;
@@ -150,9 +153,11 @@ export class CollectTrail extends Container
         const offsetX = startWeight * this.startOffsetX + controlWeight * this.controlOffsetX;
         const offsetY = startWeight * this.startOffsetY + controlWeight * this.controlOffsetY;
 
+        const fadeProgress = Math.max(0, (progress - FADE_START_PROGRESS) / (1 - FADE_START_PROGRESS));
+
         this.position.set(this.fishX + offsetX, this.fishY + offsetY);
-        this.scale.set(1 - (1 - PARTICLE_END_SCALE) * eased);
-        this.alpha = PARTICLE_ALPHA * (1 - progress * progress);
+        this.scale.set(1 - (1 - PARTICLE_END_SCALE) * fadeProgress);
+        this.alpha = PARTICLE_ALPHA * (1 - fadeProgress);
 
         if (progress >= 1)
         {

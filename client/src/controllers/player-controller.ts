@@ -27,6 +27,9 @@ const ANIMATION_SPEED_SCALE = 1 / 10;
 /** How much (in radians) the fish's animation will rotate. */
 const ANIMATION_RANGE = Math.PI / 10;
 
+/** Extra collection radius added only for orbs. */
+const ORB_COLLECT_RADIUS_OFFSET = 20;
+
 /**
  * Controls the local player's humanoid, including movement, rotation, and the hover animation.
  */
@@ -192,7 +195,8 @@ export class PlayerController
         {
             const deltaX = collectable.x - humanoid.x;
             const deltaY = collectable.y - humanoid.y;
-            const eatRadius = humanoid.height / 2;
+            const eatRadius = humanoid.height / 2
+                + (collectable.type === CollectableType.orb ? ORB_COLLECT_RADIUS_OFFSET : 0);
 
             if (deltaX * deltaX + deltaY * deltaY <= eatRadius * eatRadius)
             {
