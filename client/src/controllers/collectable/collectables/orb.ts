@@ -20,7 +20,7 @@ const MIN_SCALE = 0.05;
 /** The maximum scale of an orb. */
 const MAX_SCALE = 0.1;
 
-const ORB_COLORS = 
+export const ORB_COLORS = 
 [
     0xffebee,       // soft rose pink
     0xfff3e0,       // pastel peach
