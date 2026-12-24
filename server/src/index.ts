@@ -7,6 +7,7 @@ import { parseMessage } from "../../common/src/network/messages/parse-message";
 import "../../common/src/network/messages/client-to-server/set-player-location";
 import "../../common/src/network/messages/client-to-server/claim-collectable";
 import "../../common/src/network/messages/client-to-server/eat-agent";
+import "../../common/src/network/messages/client-to-server/request-agent-data";
 import "../../common/src/network/messages/client-to-server/eat-player";
 import "../../common/src/network/messages/client-to-server/respawn";
 

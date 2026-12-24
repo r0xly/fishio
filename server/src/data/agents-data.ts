@@ -7,7 +7,7 @@ import { MAP_MAX_X, MAP_MAX_Y, MAP_MIN_X, MAP_MIN_Y } from "../../../common/src/
 /**
  * Boid simulation settings shared by every agent species.
  */
-const GLOBAL_BOIDS_SIMULATION_CONFIGUATION: BoidSimulationConfiguration = 
+export const GLOBAL_BOIDS_SIMULATION_CONFIGUATION: BoidSimulationConfiguration = 
 {
     /** Whether boids wrap around the map edges instead of turning away. */
     wrapBoids: true,
@@ -50,14 +50,14 @@ export interface AgentData
 }
 
 /**
- * Configuration for every agent species, keyed by agent name.
+ * Configuration for every agent species, keyed by species id.
  */
-export const Agents : { [agentName: string] : AgentData } = 
+export const Agents: Record<SpeciesId, AgentData> = 
 {
-    krillion: 
+    [SpeciesId.krillion]: 
     {
         name: "Krillion",
-        spawnEnabled: true,
+        spawnEnabled: false,
         spawnTick: 5000,
         initialSpawnCount: 100,
         maxTotalSpawns: 500,
@@ -68,7 +68,23 @@ export const Agents : { [agentName: string] : AgentData } =
         boidConfiguation: 
         {
             speciesId: SpeciesId.krillion,
-            size: 10,
         },
-    }
+    },
+
+    [SpeciesId.shrimp]: 
+    {
+        name: "Shrimp",
+        spawnEnabled: true,
+        spawnTick: 5000,
+        initialSpawnCount: 500,
+        maxTotalSpawns: 5000,
+        minSpawnPerTick: 1,
+        maxSpawnPerTick: 2,
+
+        boidSimulationConfiguation: GLOBAL_BOIDS_SIMULATION_CONFIGUATION,
+        boidConfiguation: 
+        {
+            speciesId: SpeciesId.shrimp,
+        },
+    },
 }

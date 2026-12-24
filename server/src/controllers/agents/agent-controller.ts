@@ -1,8 +1,15 @@
 import { SpeciesId } from "../../../../common/src/data/species-id";
+import { MessageId } from "../../../../common/src/network/messages/message-id";
+import { RequestAgentData } from "../../../../common/src/network/messages/client-to-server/request-agent-data";
+import { AgentAdded } from "../../../../common/src/network/messages/server-to-client/agent-added";
+import { AgentRemoved } from "../../../../common/src/network/messages/server-to-client/agent-removed";
+import { AgentsData } from "../../../../common/src/network/messages/server-to-client/agents-data";
+import { AgentData } from "../../../../common/src/network/messages/server-to-client/agent-data";
+import { Server } from "../../server";
 import { Agent } from "./agent";
 
 /**
- * Tracks all active agents and species counts.
+ * Tracks all active agents and handles general agent data sync/messages.
  */
 export class AgentController
 {
@@ -13,23 +20,63 @@ export class AgentController
     private readonly speciesCounts = new Map<SpeciesId, number>();
 
     /**
+     * @param server The game server instance.
+     */
+    constructor(private readonly server: Server)
+    {
+        this.server.playerController.on("PlayerJoined", (player) =>
+        {
+            const agents = this.getAgents().map((agent) =>
+            {
+                return {
+                    agentId: agent.agentId,
+                    speciesId: agent.agentData.boidConfiguation.speciesId,
+                    x: agent.x,
+                    y: agent.y,
+                };
+            });
+
+            const agentsDataMessage = new AgentsData(agents);
+
+            this.server.messageController.sendMessage(player, agentsDataMessage);
+        });
+
+        this.server.on(MessageId.requestAgentData, (player, message: RequestAgentData) =>
+        {
+            const agent = this.getAgent(message.agentId);
+
+            if (!agent)
+            {
+                console.warn(`Player requested data for unknown agent id <${message.agentId}>.`);
+                return;
+            }
+
+            const speciesId = agent.agentData.boidConfiguation.speciesId;
+            const agentDataMessage = new AgentData(agent.agentId, speciesId, agent.x, agent.y);
+            this.server.messageController.sendMessage(player, agentDataMessage);
+        });
+    }
+
+    /**
      * Registers an agent in the AgentController.
      *
      * @param agent The agent to register.
      */
     addAgent(agent: Agent): void
     {
-        const speciesId = agent.agentData.boidConfiguation.speciesId;
-
         if (this.agents.has(agent.agentId))
         {
             console.warn(`Agent id collision: an agent with ID <${agent.agentId}> is already registered. Agent was not added.`);
+            return;
         }
-        else 
-        {
-            this.speciesCounts.set(speciesId, this.getTotalSpeciesCount(speciesId) + 1);
-            this.agents.set(agent.agentId, agent);
-        }
+
+        const speciesId = agent.agentData.boidConfiguation.speciesId;
+
+        this.agents.set(agent.agentId, agent);
+        this.speciesCounts.set(speciesId, this.getTotalSpeciesCount(speciesId) + 1);
+
+        const agentAddedMessage = new AgentAdded(agent.agentId, speciesId, agent.x, agent.y);
+        this.server.messageController.broadcastMessage(agentAddedMessage);
     }
 
     /**
@@ -39,17 +86,22 @@ export class AgentController
      *
      * @returns The removed agent, or undefined if no agent had that id.
      */
-    removeAgent(agentId: number)
+    removeAgent(agentId: number): Agent | undefined
     {
         const agent = this.agents.get(agentId);
 
-        if (agent)
+        if (!agent)
         {
-            const speciesId = agent.agentData.boidConfiguation.speciesId;
-
-            this.agents.delete(agentId);
-            this.speciesCounts.set(speciesId, this.getTotalSpeciesCount(speciesId) - 1);
+            return undefined;
         }
+
+        const speciesId = agent.agentData.boidConfiguation.speciesId;
+
+        this.agents.delete(agentId);
+        this.speciesCounts.set(speciesId, this.getTotalSpeciesCount(speciesId) - 1);
+
+        const agentRemovedMessage = new AgentRemoved(agentId);
+        this.server.messageController.broadcastMessage(agentRemovedMessage);
 
         return agent;
     }
@@ -63,12 +115,12 @@ export class AgentController
      */
     getTotalSpeciesCount(speciesId: SpeciesId): number
     {
-        let speciesCount = this.speciesCounts.get(speciesId);
+        const speciesCount = this.speciesCounts.get(speciesId);
 
         if (speciesCount === undefined)
         {
-            speciesCount = 0;
-            this.speciesCounts.set(speciesId, speciesCount);
+            this.speciesCounts.set(speciesId, 0);
+            return 0;
         }
 
         return speciesCount;
@@ -95,4 +147,6 @@ export class AgentController
     {
         return Array.from(this.agents.values());
     }
+
+
 }

@@ -7,7 +7,7 @@ export interface BoidConfiguration
     avoidPredators?: boolean;
 
     /** Body radius in world units, used for separation and obstacle collision. */
-    size: number;
+    size?: number;
 
     /** Which flock the boid belongs to. */
     speciesId: number;
@@ -38,6 +38,18 @@ export interface BoidConfiguration
 
     /** Weight of steering toward neighbors' center of mass. */
     cohesionWeight?: number;
+
+    /** Strength of random wander steering (adds noise to prevent huge clumps). */
+    wanderStrength?: number;
+
+    /** Strength of steering away from predators. */
+    predatorFleeWeight?: number;
+
+    /** Neighbor count above which extra separation is applied. */
+    crowdCountThreshold?: number;
+
+    /** Extra separation weight applied when neighbor count exceeds crowdCountThreshold. */
+    crowdSeparationBoost?: number;
 
 }
 
@@ -81,4 +93,16 @@ export interface ResolvedBoidConfiguration
 
     /** If true, flees from predators within their radius. */
     avoidPredators: boolean;
+
+    /** Strength of random wander steering. */
+    wanderStrength: number;
+
+    /** Strength of steering away from predators. */
+    predatorFleeWeight: number;
+
+    /** Neighbor count above which extra separation is applied. */
+    crowdCountThreshold: number;
+
+    /** Extra separation weight applied when neighbor count exceeds crowdCountThreshold. */
+    crowdSeparationBoost: number;
 }

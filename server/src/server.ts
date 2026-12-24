@@ -10,9 +10,11 @@ import { HumanoidController } from "./controllers/humanoid/humanoid-controller";
 import { CollectableController } from "./controllers/collectable/collectable-controller";
 import { ClaimCollectable } from "../../common/src/network/messages/client-to-server/claim-collectable";
 import { EatAgent } from "../../common/src/network/messages/client-to-server/eat-agent";
+import { RequestAgentData } from "../../common/src/network/messages/client-to-server/request-agent-data";
 import { EatPlayer } from "../../common/src/network/messages/client-to-server/eat-player";
 import { AgentController } from "./controllers/agents/agent-controller";
 import { AgentSpawnController } from "./controllers/agents/agent-spawn-controller";
+import { AgentSimulationController } from "./controllers/agents/agent-simulation-controller";
 
 export declare interface Server 
 {
@@ -20,6 +22,7 @@ export declare interface Server
     on(event: MessageId.claimCollectable, listener: (sender: Player, message: ClaimCollectable) => void): this
     on(event: MessageId.eatAgent, listener: (sender: Player, message: EatAgent) => void): this
     on(event: MessageId.eatPlayer, listener: (sender: Player, message: EatPlayer) => void): this
+    on(event: MessageId.requestAgentData, listener: (sender: Player, message: RequestAgentData) => void): this
     on(event: MessageId, listener: Function): this
 
     on(event: "open", listener: (webSocket: WebSocket<UserData>) => void);
@@ -33,8 +36,9 @@ export class Server extends EventEmitter
     playerController = new PlayerController(this);
     humanoidController = new HumanoidController(this);
     collectablesController = new CollectableController(this);
-    agentController = new AgentController();
+    agentController = new AgentController(this);
     agentSpawnController = new AgentSpawnController(this, this.agentController);
+    agentSimulationController = new AgentSimulationController(this, this.agentController);
 
     constructor(public app: TemplatedApp, port: number)
     {
