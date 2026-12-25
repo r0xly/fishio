@@ -74,14 +74,18 @@ export class CollectableController
             if (collectableMap && collectableMap.has(collectableId))
             {
                 const collectable = collectableMap.get(collectableId);
-                const playerHumanoid = this.game.playerController.humanoid;
-                const viewBounds = this.game.cameraController.getViewBounds();
+                const collectorUserId = collectableRemovedMessage.userId;
+                const collectorHumanoid = this.getCollectorHumanoid(collectorUserId);
 
-                if (collectableType === CollectableType.orb && playerHumanoid &&
-                    collectable.x > viewBounds.left - CULL_MARGIN && collectable.x < viewBounds.right + CULL_MARGIN &&
-                    collectable.y > viewBounds.top - CULL_MARGIN && collectable.y < viewBounds.bottom + CULL_MARGIN)
+                if (collectableType === CollectableType.orb && collectorHumanoid &&
+                    this.isInView(collectorHumanoid.x, collectorHumanoid.y) &&
+                    this.isInView(collectable.x, collectable.y))
                 {
-                    new CollectTrail(collectable, () => this.game.playerController.humanoid, this.game.pixi.ticker);
+                    new CollectTrail(
+                        collectable,
+                        () => this.getCollectorHumanoid(collectorUserId),
+                        (x, y) => this.isInView(x, y),
+                        this.game.pixi.ticker);
                 }
                 else
                 {
@@ -91,6 +95,39 @@ export class CollectableController
                 collectableMap.delete(collectableId);
             }
         });
+    }
+
+    /**
+     * Looks up the humanoid of the player who collected a collectable.
+     *
+     * @param userId The user-id of the collecting player.
+     *
+     * @returns The player's humanoid, or undefined if not spawned.
+     */
+    private getCollectorHumanoid(userId: string)
+    {
+        const localPlayer = this.game.networkController.players.localPlayer;
+
+        if (localPlayer && localPlayer.userId === userId)
+        {
+            return this.game.playerController.humanoid;
+        }
+
+        return this.game.networkController.players.getPlayer(userId)?.humanoid;
+    }
+
+    /**
+     * Checks whether a world position is inside the camera's view, plus a small margin.
+     *
+     * @param x The world X position.
+     * @param y The world Y position.
+     */
+    private isInView(x: number, y: number): boolean
+    {
+        const viewBounds = this.game.cameraController.getViewBounds();
+
+        return x > viewBounds.left - CULL_MARGIN && x < viewBounds.right + CULL_MARGIN &&
+            y > viewBounds.top - CULL_MARGIN && y < viewBounds.bottom + CULL_MARGIN;
     }
 
     /**

@@ -67,6 +67,9 @@ export class CollectTrail
     /** Supplies the fish's current position each frame. */
     private readonly getFish: () => TargetPosition | undefined;
 
+    /** Checks whether a world position is within the camera's view. */
+    private readonly isInView: (x: number, y: number) => boolean;
+
     /** How much of the animation has elapsed, in seconds. */
     private elapsed = 0;
 
@@ -76,14 +79,20 @@ export class CollectTrail
     /**
      * @param collectable The collected orb to animate.
      * @param getFish Returns the fish's current position, or undefined if despawned.
+     * @param isInView Checks whether a world position is within the camera's view.
      * @param ticker The ticker used to advance the animation.
      */
-    constructor(collectable: BaseCollectable, getFish: () => TargetPosition | undefined, ticker: Ticker)
+    constructor(
+        collectable: BaseCollectable,
+        getFish: () => TargetPosition | undefined,
+        isInView: (x: number, y: number) => boolean,
+        ticker: Ticker)
     {
         this.collectable = collectable;
         this.initialScaleX = collectable.scale.x;
         this.initialScaleY = collectable.scale.y;
         this.getFish = getFish;
+        this.isInView = isInView;
         this.ticker = ticker;
 
         const fish = getFish();
@@ -143,27 +152,34 @@ export class CollectTrail
             this.fishY = fish.y;
         }
 
-        const inverse = 1 - eased;
-        const startWeight = inverse * inverse * inverse;
-        const control1Weight = 3 * inverse * inverse * eased;
-        const control2Weight = 3 * inverse * eased * eased;
+        const visible = this.isInView(this.collectable.x, this.collectable.y)
+            || this.isInView(this.fishX, this.fishY);
 
-        // Cubic Bezier from the fish-relative start offset to (0, 0), the fish's center.
-        const offsetX = startWeight * this.startOffsetX
-            + control1Weight * this.control1OffsetX
-            + control2Weight * this.control2OffsetX;
-        const offsetY = startWeight * this.startOffsetY
-            + control1Weight * this.control1OffsetY
-            + control2Weight * this.control2OffsetY;
+        this.collectable.renderable = visible;
 
-        this.collectable.position.set(this.fishX + offsetX, this.fishY + offsetY);
+        if (visible)
+        {
+            const inverse = 1 - eased;
+            const startWeight = inverse * inverse * inverse;
+            const control1Weight = 3 * inverse * inverse * eased;
+            const control2Weight = 3 * inverse * eased * eased;
 
-        const fadeProgress = Math.max(0, (progress - FADE_START_PROGRESS) / (1 - FADE_START_PROGRESS));
+            // Cubic Bezier from the fish-relative start offset to (0, 0), the fish's center.
+            const offsetX = startWeight * this.startOffsetX
+                + control1Weight * this.control1OffsetX
+                + control2Weight * this.control2OffsetX;
+            const offsetY = startWeight * this.startOffsetY
+                + control1Weight * this.control1OffsetY
+                + control2Weight * this.control2OffsetY;
 
-        const shrink = 1 - fadeProgress;
+            this.collectable.position.set(this.fishX + offsetX, this.fishY + offsetY);
 
-        this.collectable.scale.set(this.initialScaleX * shrink, this.initialScaleY * shrink);
-        this.collectable.alpha = shrink;
+            const fadeProgress = Math.max(0, (progress - FADE_START_PROGRESS) / (1 - FADE_START_PROGRESS));
+            const shrink = 1 - fadeProgress;
+
+            this.collectable.scale.set(this.initialScaleX * shrink, this.initialScaleY * shrink);
+            this.collectable.alpha = shrink;
+        }
 
         if (progress >= 1)
         {

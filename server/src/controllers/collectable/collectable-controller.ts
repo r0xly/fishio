@@ -125,7 +125,7 @@ export class CollectableController
             if (player.humanoidData && collectableMap && collectableMap.has(collectableId))
             {
                 const collectable = collectableMap.get(collectableId);
-                const collectableRemovedMessage = new CollectableRemoved(collectable);
+                const collectableRemovedMessage = new CollectableRemoved(collectable, player.userData.userId);
 
                 player.humanoidData.points += collectable.points * collectable.multiplier;
 
