@@ -73,18 +73,6 @@ export class BoidSimulation
     /** The id that will be assigned to the next boid. */
     private nextBoidId = 0;
 
-    /** Spatial grid used for neighbor queries, keyed by numeric cell key. */
-    private readonly grid = new Map<number, Boid[]>();
-
-    /** Size of a single spatial grid cell in world units. */
-    private readonly cellSize: number;
-
-    /** Number of grid columns. */
-    private readonly gridWidth: number;
-
-    /** Number of grid rows. */
-    private readonly gridHeight: number;
-
     /** Reusable neighbor buffer for same-species neighbors. */
     private readonly sameSpeciesNeighbors: Boid[] = [];
 
@@ -102,9 +90,6 @@ export class BoidSimulation
         private readonly simulationConfiguration: BoidSimulationConfiguration,
         private readonly random: () => number = Math.random)
     {
-        this.cellSize = DEFAULT_PERCEPTION_RADIUS;
-        this.gridWidth = Math.max(1, Math.ceil(this.simulationConfiguration.mapBoundaries.width / this.cellSize));
-        this.gridHeight = Math.max(1, Math.ceil(this.simulationConfiguration.mapBoundaries.height / this.cellSize));
     }
 
     /**
@@ -192,98 +177,10 @@ export class BoidSimulation
      */
     tick(deltaTime: number, obstacles: Rect[] = [], predators: Predator[] = []): void
     {
-        this.rebuildGrid();
-
         for (const boid of this.boids.values())
         {
             this.updateBoid(boid, deltaTime, obstacles, predators);
         }
-    }
-
-    /**
-     * Rebuilds the spatial grid for the current boid positions.
-     */
-    private rebuildGrid(): void
-    {
-        for (const cell of this.grid.values())
-        {
-            cell.length = 0;
-        }
-
-        for (const boid of this.boids.values())
-        {
-            const cellX = this.getCellX(boid.position.x);
-            const cellY = this.getCellY(boid.position.y);
-            const key = this.getCellKey(cellX, cellY);
-
-            let cell = this.grid.get(key);
-
-            if (!cell)
-            {
-                cell = [];
-                this.grid.set(key, cell);
-            }
-
-            cell.push(boid);
-        }
-    }
-
-    /**
-     * Gets the grid cell X index for a world X coordinate.
-     */
-    private getCellX(x: number): number
-    {
-        const boundaries = this.simulationConfiguration.mapBoundaries;
-        const normalized = (x - boundaries.left) / this.cellSize;
-        let cellX = Math.floor(normalized);
-
-        if (this.simulationConfiguration.wrapBoids)
-        {
-            cellX = ((cellX % this.gridWidth) + this.gridWidth) % this.gridWidth;
-        }
-        else
-        {
-            cellX = Math.max(0, Math.min(this.gridWidth - 1, cellX));
-        }
-
-        return cellX;
-    }
-
-    /**
-     * Gets the grid cell Y index for a world Y coordinate.
-     */
-    private getCellY(y: number): number
-    {
-        const boundaries = this.simulationConfiguration.mapBoundaries;
-        const normalized = (y - boundaries.top) / this.cellSize;
-        let cellY = Math.floor(normalized);
-
-        if (this.simulationConfiguration.wrapBoids)
-        {
-            cellY = ((cellY % this.gridHeight) + this.gridHeight) % this.gridHeight;
-        }
-        else
-        {
-            cellY = Math.max(0, Math.min(this.gridHeight - 1, cellY));
-        }
-
-        return cellY;
-    }
-
-    /**
-     * Gets the numeric key for a grid cell.
-     */
-    private getCellKey(cellX: number, cellY: number): number
-    {
-        return cellY * this.gridWidth + cellX;
-    }
-
-    /**
-     * Wraps a cell coordinate within the grid size.
-     */
-    private wrapCellIndex(value: number, size: number): number
-    {
-        return ((value % size) + size) % size;
     }
 
     /**
@@ -354,82 +251,41 @@ export class BoidSimulation
     }
 
     /**
-     * Collects nearby boids from the spatial grid into neighbor lists.
+     * Collects nearby boids into neighbor lists.
      */
     private collectNeighbors(boid: Boid, sameSpeciesNeighbors: Boid[], separationNeighbors: Boid[]): void
     {
         const perceptionRadius = boid.config.perceptionRadius;
         const perceptionRadiusSquared = perceptionRadius * perceptionRadius;
-        const cellRange = Math.ceil(perceptionRadius / this.cellSize);
 
-        const baseCellX = this.getCellX(boid.position.x);
-        const baseCellY = this.getCellY(boid.position.y);
-
-        for (let offsetY = -cellRange; offsetY <= cellRange; offsetY++)
+        for (const neighbor of this.boids.values())
         {
-            let cellY = baseCellY + offsetY;
-
-            if (this.simulationConfiguration.wrapBoids)
-            {
-                cellY = this.wrapCellIndex(cellY, this.gridHeight);
-            }
-            else if (cellY < 0 || cellY >= this.gridHeight)
+            if (neighbor.id === boid.id)
             {
                 continue;
             }
 
-            for (let offsetX = -cellRange; offsetX <= cellRange; offsetX++)
+            const displacement = this.getShortestDisplacement(boid.position, neighbor.position);
+            const distanceSquared = displacement.x * displacement.x + displacement.y * displacement.y;
+
+            if (distanceSquared > perceptionRadiusSquared)
             {
-                let cellX = baseCellX + offsetX;
+                continue;
+            }
 
-                if (this.simulationConfiguration.wrapBoids)
-                {
-                    cellX = this.wrapCellIndex(cellX, this.gridWidth);
-                }
-                else if (cellX < 0 || cellX >= this.gridWidth)
-                {
-                    continue;
-                }
+            if (!this.isInsideFieldOfView(boid, displacement, distanceSquared))
+            {
+                continue;
+            }
 
-                const cell = this.grid.get(this.getCellKey(cellX, cellY));
-
-                if (!cell)
-                {
-                    continue;
-                }
-
-                for (let i = 0; i < cell.length; i++)
-                {
-                    const neighbor = cell[i];
-
-                    if (neighbor.id === boid.id)
-                    {
-                        continue;
-                    }
-
-                    const displacement = this.getShortestDisplacement(boid.position, neighbor.position);
-                    const distanceSquared = displacement.x * displacement.x + displacement.y * displacement.y;
-
-                    if (distanceSquared > perceptionRadiusSquared)
-                    {
-                        continue;
-                    }
-
-                    if (!this.isInsideFieldOfView(boid, displacement, distanceSquared))
-                    {
-                        continue;
-                    }
-
-                    if (neighbor.config.speciesId === boid.config.speciesId)
-                    {
-                        sameSpeciesNeighbors.push(neighbor);
-                        separationNeighbors.push(neighbor);
-                    }
-                    else if (boid.config.avoidDifferentSpecies)
-                    {
-                        separationNeighbors.push(neighbor);
-                    }
-                }
+            if (neighbor.config.speciesId === boid.config.speciesId)
+            {
+                sameSpeciesNeighbors.push(neighbor);
+                separationNeighbors.push(neighbor);
+            }
+            else if (boid.config.avoidDifferentSpecies)
+            {
+                separationNeighbors.push(neighbor);
             }
         }
     }
