@@ -57,13 +57,13 @@ const FAR_CHUNK_STRIDE = 3;
 const DISTANT_CHUNK_STRIDE = 4;
 
 /** Distance from a predator where chunks update every tick. */
-const NEAR_CHUNK_DISTANCE = 1400;
+const NEAR_CHUNK_DISTANCE = 1600;
 
 /** Distance from a predator where chunks update at mid rate. */
-const MID_CHUNK_DISTANCE = 2600;
+const MID_CHUNK_DISTANCE = 2800;
 
 /** Distance from a predator where chunks update at far rate. */
-const FAR_CHUNK_DISTANCE = 4200;
+const FAR_CHUNK_DISTANCE = 4500;
 
 /** Default neighbor count threshold for crowd separation boost. */
 const DEFAULT_CROWD_COUNT_THRESHOLD = 10;
@@ -376,7 +376,10 @@ export class BoidSimulation
             }
         }
 
-        const minDistance = Math.sqrt(minDistanceSquared);
+        // Use nearest-point-of-cell distance so boids at a chunk edge near a player
+        // are not downgraded due to cell-center distance.
+        const cellRadius = this.cellSize * 0.70710678;
+        const minDistance = Math.max(0, Math.sqrt(minDistanceSquared) - cellRadius);
         let stride = DISTANT_CHUNK_STRIDE;
 
         if (minDistance <= NEAR_CHUNK_DISTANCE)
