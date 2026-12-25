@@ -44,27 +44,6 @@ const FLEE_MAX_SPEED_MULTIPLIER = 1.5;
 /** How much flocking forces are damped while fleeing a predator. */
 const FLEE_FLOCK_DAMPING = 0.9;
 
-/** Minimum update stride for chunks near a predator (every tick). */
-const NEAR_CHUNK_STRIDE = 1;
-
-/** Update stride for mid-distance chunks. */
-const MID_CHUNK_STRIDE = 2;
-
-/** Update stride for far chunks. */
-const FAR_CHUNK_STRIDE = 3;
-
-/** Update stride for very distant chunks. */
-const DISTANT_CHUNK_STRIDE = 4;
-
-/** Distance from a predator where chunks update every tick. */
-const NEAR_CHUNK_DISTANCE = 1600;
-
-/** Distance from a predator where chunks update at mid rate. */
-const MID_CHUNK_DISTANCE = 2800;
-
-/** Distance from a predator where chunks update at far rate. */
-const FAR_CHUNK_DISTANCE = 4500;
-
 /** Default neighbor count threshold for crowd separation boost. */
 const DEFAULT_CROWD_COUNT_THRESHOLD = 10;
 
@@ -114,12 +93,6 @@ export class BoidSimulation
 
     /** Reusable predator flee force output. */
     private readonly fleeForce = new Point(0, 0);
-
-    /** Tick counter used to schedule lower-frequency updates for far chunks. */
-    private tickCount = 0;
-
-    /** Cached per-cell update stride for the current tick. */
-    private readonly cellStrideByKey = new Map<number, number>();
 
     /**
      * @param simulationConfiguration The simulation's configuration.
@@ -220,23 +193,9 @@ export class BoidSimulation
     tick(deltaTime: number, obstacles: Rect[] = [], predators: Predator[] = []): void
     {
         this.rebuildGrid();
-        this.tickCount += 1;
-        this.cellStrideByKey.clear();
 
         for (const boid of this.boids.values())
         {
-            const cellX = this.getCellX(boid.position.x);
-            const cellY = this.getCellY(boid.position.y);
-            const cellKey = this.getCellKey(cellX, cellY);
-            const stride = this.getCellStride(cellKey, cellX, cellY, predators);
-
-            if (stride > 1 && (this.tickCount + (cellKey % stride)) % stride !== 0)
-            {
-                this.integrate(boid, deltaTime, 1);
-                this.finishBoidUpdate(boid);
-                continue;
-            }
-
             this.updateBoid(boid, deltaTime, obstacles, predators);
         }
     }
@@ -325,92 +284,6 @@ export class BoidSimulation
     private wrapCellIndex(value: number, size: number): number
     {
         return ((value % size) + size) % size;
-    }
-
-    /**
-     * Gets how often a chunk should run full boid steering, based on predator distance.
-     */
-    private getCellStride(cellKey: number, cellX: number, cellY: number, predators: Predator[]): number
-    {
-        const cachedStride = this.cellStrideByKey.get(cellKey);
-
-        if (cachedStride !== undefined)
-        {
-            return cachedStride;
-        }
-
-        if (predators.length === 0)
-        {
-            this.cellStrideByKey.set(cellKey, FAR_CHUNK_STRIDE);
-            return FAR_CHUNK_STRIDE;
-        }
-
-        const boundaries = this.simulationConfiguration.mapBoundaries;
-        const centerX = boundaries.left + (cellX + 0.5) * this.cellSize;
-        const centerY = boundaries.top + (cellY + 0.5) * this.cellSize;
-
-        let minDistanceSquared = Number.POSITIVE_INFINITY;
-
-        for (const predator of predators)
-        {
-            let dx = predator.position.x - centerX;
-            let dy = predator.position.y - centerY;
-
-            if (this.simulationConfiguration.wrapBoids)
-            {
-                const halfWidth = boundaries.width / 2;
-                const halfHeight = boundaries.height / 2;
-
-                if (dx > halfWidth) dx -= boundaries.width;
-                else if (dx < -halfWidth) dx += boundaries.width;
-
-                if (dy > halfHeight) dy -= boundaries.height;
-                else if (dy < -halfHeight) dy += boundaries.height;
-            }
-
-            const distanceSquared = dx * dx + dy * dy;
-
-            if (distanceSquared < minDistanceSquared)
-            {
-                minDistanceSquared = distanceSquared;
-            }
-        }
-
-        // Use nearest-point-of-cell distance so boids at a chunk edge near a player
-        // are not downgraded due to cell-center distance.
-        const cellRadius = this.cellSize * 0.70710678;
-        const minDistance = Math.max(0, Math.sqrt(minDistanceSquared) - cellRadius);
-        let stride = DISTANT_CHUNK_STRIDE;
-
-        if (minDistance <= NEAR_CHUNK_DISTANCE)
-        {
-            stride = NEAR_CHUNK_STRIDE;
-        }
-        else if (minDistance <= MID_CHUNK_DISTANCE)
-        {
-            stride = MID_CHUNK_STRIDE;
-        }
-        else if (minDistance <= FAR_CHUNK_DISTANCE)
-        {
-            stride = FAR_CHUNK_STRIDE;
-        }
-
-        this.cellStrideByKey.set(cellKey, stride);
-        return stride;
-    }
-
-    /**
-     * Finishes a boid update after movement integration.
-     */
-    private finishBoidUpdate(boid: Boid): void
-    {
-        if (this.simulationConfiguration.wrapBoids)
-        {
-            this.wrapPosition(boid);
-        }
-
-        boid.acceleration.x = 0;
-        boid.acceleration.y = 0;
     }
 
     /**
