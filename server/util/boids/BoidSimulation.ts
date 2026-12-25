@@ -32,6 +32,9 @@ const DEFAULT_COHESION_WEIGHT = 3.4;
 /** Default wander steering strength. */
 const DEFAULT_WANDER_STRENGTH = 0.45;
 
+/** Maximum radians the wander heading drifts per tick. */
+const WANDER_ANGLE_DRIFT = 0.2;
+
 /** Default predator flee steering strength. */
 const DEFAULT_PREDATOR_FLEE_WEIGHT = 8;
 
@@ -438,9 +441,12 @@ export class BoidSimulation
      */
     private calculateWanderForce(boid: Boid): Point
     {
-        const angle = this.random() * Math.PI * 2;
-        const desiredX = Math.cos(angle) * boid.config.maxSpeed;
-        const desiredY = Math.sin(angle) * boid.config.maxSpeed;
+        // Drift the wander heading smoothly rather than picking a completely new
+        // random angle every tick, which makes headings twitch.
+        boid.wanderAngle += (this.random() * 2 - 1) * WANDER_ANGLE_DRIFT;
+
+        const desiredX = Math.cos(boid.wanderAngle) * boid.config.maxSpeed;
+        const desiredY = Math.sin(boid.wanderAngle) * boid.config.maxSpeed;
 
         return new Point(desiredX - boid.velocity.x, desiredY - boid.velocity.y);
     }

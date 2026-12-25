@@ -13,6 +13,9 @@ export class Boid
      * @param velocity The boid's velocity in units per second.
      * @param acceleration The boid's acceleration for the current update.
      */
+    /** Slowly drifting heading used for smooth wander steering. */
+    wanderAngle: number;
+
     constructor(
         public readonly id: number,
         public readonly config: ResolvedBoidConfiguration,
@@ -20,6 +23,6 @@ export class Boid
         public velocity: Point,
         public acceleration: Point = new Point(0, 0))
     {
-
+        this.wanderAngle = Math.atan2(velocity.y, velocity.x);
     }
 }

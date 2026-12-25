@@ -3,7 +3,6 @@ import { Game } from "../game";
 import { Humanoid } from "../objects/humanoid";
 import { setPlayerLocation } from "../../../common/src/network/messages/client-to-server/set-player-location";
 import { ClaimCollectable } from "../../../common/src/network/messages/client-to-server/claim-collectable";
-import { CollectableType } from "../../../common/src/types/collectable-type";
 import { EatPlayer } from "../../../common/src/network/messages/client-to-server/eat-player";
 import { Respawn } from "../../../common/src/network/messages/client-to-server/respawn";
 import { PopupWindow } from "./ui/popup-window";
@@ -26,9 +25,6 @@ const ANIMATION_SPEED_SCALE = 1 / 10;
 
 /** How much (in radians) the fish's animation will rotate. */
 const ANIMATION_RANGE = Math.PI / 10;
-
-/** Extra collection radius added only for orbs. */
-const ORB_COLLECT_RADIUS_OFFSET = 28;
 
 /**
  * Controls the local player's humanoid, including movement, rotation, and the hover animation.
@@ -195,8 +191,7 @@ export class PlayerController
         {
             const deltaX = collectable.x - humanoid.x;
             const deltaY = collectable.y - humanoid.y;
-            const eatRadius = humanoid.height / 2
-                + (collectable.type === CollectableType.orb ? ORB_COLLECT_RADIUS_OFFSET : 0);
+            const eatRadius = humanoid.height / 2;
 
             if (deltaX * deltaX + deltaY * deltaY <= eatRadius * eatRadius)
             {

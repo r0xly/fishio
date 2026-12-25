@@ -6,8 +6,11 @@ const MIN_ROTATION_DISTANCE_SQUARED = 0.01;
 /** Rotation offset to match sprite art orientation (radians). */
 const ROTATION_OFFSET = 0;
 
-/** How quickly rotation catches up to movement direction. */
-const ROTATION_SMOOTHING = 0.28;
+/** How quickly rotation catches up to the heading between server positions. */
+const ROTATION_SMOOTHING = 0.2;
+
+/** Squared distance above which a target jump is treated as a wrap-around teleport. */
+const TELEPORT_DISTANCE_SQUARED = 1000 * 1000;
 
 /**
  * Visual sprite for a server-controlled agent.
@@ -19,6 +22,15 @@ export class AgentSprite extends Sprite
 
     /** Target Y position from the server. */
     targetY: number = 0;
+
+    /** Last server target position, used to derive a stable heading. */
+    private previousTargetX?: number;
+
+    /** Last server target Y position. */
+    private previousTargetY?: number;
+
+    /** Smoothed heading derived from successive server positions. */
+    private targetRotation = 0;
 
     /**
      * @param textureAlias The texture alias to use for the agent sprite.
@@ -41,13 +53,38 @@ export class AgentSprite extends Sprite
      */
     setTarget(x: number, y: number, snap: boolean = false): void
     {
+        const previousX = this.previousTargetX;
+        const previousY = this.previousTargetY;
+
         this.targetX = x;
         this.targetY = y;
 
-        if (snap)
+        if (snap || previousX === undefined || previousY === undefined)
         {
-            this.position.set(x, y);
+            this.previousTargetX = x;
+            this.previousTargetY = y;
+
+            if (snap)
+            {
+                this.position.set(x, y);
+            }
+
+            return;
         }
+
+        const dx = x - previousX;
+        const dy = y - previousY;
+        const distanceSquared = dx * dx + dy * dy;
+
+        // Derive heading from the movement between server positions instead of the
+        // interpolation error, which wobbles as the lagged sprite catches up.
+        if (distanceSquared > MIN_ROTATION_DISTANCE_SQUARED && distanceSquared < TELEPORT_DISTANCE_SQUARED)
+        {
+            this.targetRotation = Math.atan2(dy, dx) + ROTATION_OFFSET;
+        }
+
+        this.previousTargetX = x;
+        this.previousTargetY = y;
     }
 
     /**
@@ -62,7 +99,7 @@ export class AgentSprite extends Sprite
         const distanceSquared = dx * dx + dy * dy;
 
         // Snap on very large jumps (e.g. wrap-around teleport).
-        if (distanceSquared > 1000 * 1000)
+        if (distanceSquared > TELEPORT_DISTANCE_SQUARED)
         {
             this.position.set(this.targetX, this.targetY);
             return;
@@ -71,18 +108,16 @@ export class AgentSprite extends Sprite
         if (distanceSquared < MIN_ROTATION_DISTANCE_SQUARED)
         {
             this.position.set(this.targetX, this.targetY);
-            return;
+        }
+        else
+        {
+            const t = Math.min(1, 0.2 * deltaTime);
+
+            this.x += dx * t;
+            this.y += dy * t;
         }
 
-        const t = Math.min(1, 0.2 * deltaTime);
-        const moveX = dx * t;
-        const moveY = dy * t;
-
-        this.x += moveX;
-        this.y += moveY;
-
-        const targetRotation = Math.atan2(moveY, moveX) + ROTATION_OFFSET;
-        let rotationDelta = targetRotation - this.rotation;
+        let rotationDelta = this.targetRotation - this.rotation;
         rotationDelta = Math.atan2(Math.sin(rotationDelta), Math.cos(rotationDelta));
 
         this.rotation += rotationDelta * Math.min(1, ROTATION_SMOOTHING * deltaTime);
