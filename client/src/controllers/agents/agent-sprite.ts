@@ -6,8 +6,11 @@ const MIN_ROTATION_DISTANCE_SQUARED = 0.01;
 /** Rotation offset to match sprite art orientation (radians). */
 const ROTATION_OFFSET = 0;
 
-/** How quickly rotation catches up to the heading between server positions. */
-const ROTATION_SMOOTHING = 0.2;
+/** How quickly the smoothed heading follows new server movement directions (per sync). */
+const HEADING_SMOOTHING = 0.2;
+
+/** How quickly rotation catches up to the smoothed heading (per 60fps frame). */
+const ROTATION_SMOOTHING = 0.18;
 
 /** Squared distance above which a target jump is treated as a wrap-around teleport. */
 const TELEPORT_DISTANCE_SQUARED = 1000 * 1000;
@@ -29,7 +32,13 @@ export class AgentSprite extends Sprite
     /** Last server target Y position. */
     private previousTargetY?: number;
 
-    /** Smoothed heading derived from successive server positions. */
+    /** Smoothed unit heading vector across server syncs. */
+    private headingX = 0;
+
+    /** Smoothed unit heading Y component. */
+    private headingY = 0;
+
+    /** Smoothed heading toward which the sprite rotates. */
     private targetRotation = 0;
 
     /**
@@ -63,6 +72,8 @@ export class AgentSprite extends Sprite
         {
             this.previousTargetX = x;
             this.previousTargetY = y;
+            this.headingX = 0;
+            this.headingY = 0;
 
             if (snap)
             {
@@ -76,15 +87,31 @@ export class AgentSprite extends Sprite
         const dy = y - previousY;
         const distanceSquared = dx * dx + dy * dy;
 
-        // Derive heading from the movement between server positions instead of the
-        // interpolation error, which wobbles as the lagged sprite catches up.
-        if (distanceSquared > MIN_ROTATION_DISTANCE_SQUARED && distanceSquared < TELEPORT_DISTANCE_SQUARED)
-        {
-            this.targetRotation = Math.atan2(dy, dx) + ROTATION_OFFSET;
-        }
-
         this.previousTargetX = x;
         this.previousTargetY = y;
+
+        // Server positions are integer-rounded at 20Hz, so a raw atan2 of each
+        // short step has degrees of quantization noise. Low-pass the direction
+        // vector over several syncs to filter that noise out.
+        if (distanceSquared > MIN_ROTATION_DISTANCE_SQUARED && distanceSquared < TELEPORT_DISTANCE_SQUARED)
+        {
+            const length = Math.sqrt(distanceSquared);
+            const stepX = dx / length;
+            const stepY = dy / length;
+
+            if (this.headingX === 0 && this.headingY === 0)
+            {
+                this.headingX = stepX;
+                this.headingY = stepY;
+            }
+            else
+            {
+                this.headingX += (stepX - this.headingX) * HEADING_SMOOTHING;
+                this.headingY += (stepY - this.headingY) * HEADING_SMOOTHING;
+            }
+
+            this.targetRotation = Math.atan2(this.headingY, this.headingX) + ROTATION_OFFSET;
+        }
     }
 
     /**
