@@ -3,16 +3,16 @@ import { randomFloat, randomInt } from "../../../../common/src/util/random";
 import { BaseCollectable } from "./base-collectable";
 
 /** How long the curved collection animation takes, in seconds. */
-const COLLECTION_DURATION = 0.75;
+const COLLECTION_DURATION = 0.55;
 
 /** How far the curve pushes away from the fish before arcing back in. */
-const CURVE_AWAY_OFFSET = 35;
+const CURVE_AWAY_OFFSET = 18;
 
 /** How far the curve bends sideways, giving it an organic arc. */
-const CURVE_SIDE_OFFSET = 20;
+const CURVE_SIDE_OFFSET = 10;
 
 /** How far from the fish's center the orb lines up with its original direction before entering. */
-const CURVE_APPROACH_OFFSET = 25;
+const CURVE_APPROACH_OFFSET = 16;
 
 /** Progress at which the collectable begins shrinking and fading out. */
 const FADE_START_PROGRESS = 0.65;
