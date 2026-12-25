@@ -7,7 +7,7 @@ const MIN_ROTATION_DISTANCE_SQUARED = 0.01;
 const ROTATION_OFFSET = 0;
 
 /** How quickly rotation catches up to movement direction. */
-const ROTATION_SMOOTHING = 0.12;
+const ROTATION_SMOOTHING = 0.28;
 
 /**
  * Visual sprite for a server-controlled agent.
