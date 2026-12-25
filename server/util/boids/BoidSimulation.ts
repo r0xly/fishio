@@ -51,19 +51,19 @@ const NEAR_CHUNK_STRIDE = 1;
 const MID_CHUNK_STRIDE = 2;
 
 /** Update stride for far chunks. */
-const FAR_CHUNK_STRIDE = 4;
+const FAR_CHUNK_STRIDE = 3;
 
 /** Update stride for very distant chunks. */
-const DISTANT_CHUNK_STRIDE = 8;
+const DISTANT_CHUNK_STRIDE = 4;
 
 /** Distance from a predator where chunks update every tick. */
-const NEAR_CHUNK_DISTANCE = 900;
+const NEAR_CHUNK_DISTANCE = 1400;
 
 /** Distance from a predator where chunks update at mid rate. */
-const MID_CHUNK_DISTANCE = 1800;
+const MID_CHUNK_DISTANCE = 2600;
 
 /** Distance from a predator where chunks update at far rate. */
-const FAR_CHUNK_DISTANCE = 3200;
+const FAR_CHUNK_DISTANCE = 4200;
 
 /** Default neighbor count threshold for crowd separation boost. */
 const DEFAULT_CROWD_COUNT_THRESHOLD = 10;
